@@ -60,12 +60,12 @@ Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
 
 ```mermaid
 flowchart TB
-  A["You speak or type<br/>Voice Flow · microphone · keyboard"]
-  B["parse.ts understands it<br/>amounts · dates · types · commands"]
+  A["You speak or type"]
+  B["The parser reads it"]
   C{"Known type?"}
-  E["Asks once and learns the word"]
-  D[("Saved on your PC (SQLite)")]
-  F["Summary, list and pie chart"]
+  E["Asks once,<br/>learns the word"]
+  D[("Saved on your PC")]
+  F["Summary, list<br/>and pie chart"]
   A --> B --> C
   C -- yes --> D
   C -- no --> E --> D
