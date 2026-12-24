@@ -58,22 +58,11 @@ Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
 
 ## How it works
 
-```mermaid
-flowchart TB
-  A["You speak or type"]
-  B["The parser reads it"]
-  C{"Known type?"}
-  E["Asks once,<br/>learns the word"]
-  D[("Saved on your PC")]
-  F["Summary, list<br/>and pie chart"]
-  A --> B --> C
-  C -- yes --> D
-  C -- no --> E --> D
-  D --> F
-  F -. Undo .-> D
-  classDef step fill:#fde9da,stroke:#f4a470,stroke-width:2px,color:#1f1a17
-  class A,B,C,D,E,F step
-```
+<p align="center">
+  <img src="docs/how-it-works.png" alt="You speak or type, the parser reads it; a known type is saved on your PC, an unknown one is asked once and learned; then the summary, list and pie chart update, and every change can be undone" width="520">
+</p>
+
+<sub>Diagram source: <a href="docs/how-it-works.mmd">docs/how-it-works.mmd</a> (Mermaid).</sub>
 
 - The text box keeps the focus. Voice Flow pastes the dictation with Ctrl+V, and the paste is sent straight away.
 - `src/lib/parse.ts` turns the sentence into a command: it finds amounts (in digits or words), dates and type keywords, splits it into one expense per amount, and recognises delete, change and correction commands. It knows English and Spanish at the same time; the chosen language only decides whether "1,200" or "1.200" is a thousand. It is rule-based on purpose: instant, free and predictable.
