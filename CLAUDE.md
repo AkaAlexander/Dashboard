@@ -1,6 +1,6 @@
-# Dashboard: finanzas por voz
+# Dashboard: voice expense tracker
 
-Personal expense tracker: you say an expense ("12,50 en el súper y 30 de gasolina") and it becomes records by type, shown in a monthly pie chart. The idea, scope and decisions live in [docs/SPEC.md](docs/SPEC.md): read it before changing behaviour, and update it when a decision changes.
+Personal expense tracker: you say an expense ("12.50 at the supermarket and 30 for gas", or in Spanish "12,50 en el súper y 30 de gasolina") and it becomes records by type, shown in a monthly pie chart. The idea, scope and decisions live in [docs/SPEC.md](docs/SPEC.md): read it before changing behaviour, and update it when a decision changes.
 
 ## Commands
 
@@ -10,7 +10,9 @@ Personal expense tracker: you say an expense ("12,50 en el súper y 30 de gasoli
 
 ## How it works
 
-- `src/lib/parse.ts`: **the core**. Rule-based interpreter (no AI, free and predictable): Spanish amounts (digits and words), dates ("ayer", "el lunes"), several expenses per sentence, delete/update commands and corrections ("no, eran 15"). Every new phrase it must understand gets a test in `src/lib/parse.test.ts` first.
+- `src/lib/parse.ts`: **the core**. Rule-based interpreter (no AI, free and predictable), Spanish and English vocabularies always active: amounts (digits and words), dates ("ayer", "last Monday"), several expenses per sentence, delete/update commands and corrections ("no, eran 15" / "no, it was 15"). `lang` only changes number format and messages. Every new phrase it must understand gets a test in `src/lib/parse.test.ts` first, in both languages when it applies.
+- `src/lib/i18n.ts`: every interface text, in `es` and `en`. The language lives in the `lang` cookie (`getLang()` on the server, `LangSwitch` on the client, `?lang=en` in any page URL). Never hard-code UI text in a component.
+- `src/lib/categories.ts`: built-in types are stored with Spanish names; `categoryName()` translates them and `withLanguageKeywords()` adds their English keywords (dropping Spanish ones that clash, like "gas").
 - `src/lib/say.ts`: runs a parsed command against the database and returns what the client needs to undo it.
 - `src/lib/db.ts`: libSQL (`file:data/dashboard.db`; a Turso URL works the same). Tables `categories` (keywords as JSON) and `expenses` (amounts in **cents**, dates as `YYYY-MM-DD` local strings).
 - `src/components/VoiceBox.tsx`: input that keeps the focus. Voice Flow (Handy, `paste_method = ctrl_v`) pastes the dictation there and it is processed at once (`inputType === "insertFromPaste"`). The browser microphone (Web Speech) is the fallback for the phone.
@@ -19,8 +21,8 @@ Personal expense tracker: you say an expense ("12,50 en el súper y 30 de gasoli
 
 ## Conventions
 
-- UI text in Spanish; code, comments and commits in English.
+- UI text in Spanish and English through `i18n.ts`; code, comments, docs and commits in English.
 - Free only: no paid APIs. Settings come from environment variables (`.env.example`).
 - Amounts are integers in cents everywhere except the parser's output (euros).
-- Saving is immediate, with "Deshacer" in the toast: every action must stay undoable.
+- Saving is immediate, with "Undo" ("Deshacer") in the toast: every action must stay undoable.
 - Do not commit `data/` or `.env*`. Commits use the GitHub noreply address.

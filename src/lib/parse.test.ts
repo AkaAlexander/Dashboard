@@ -119,3 +119,76 @@ describe("matchCategory", () => {
     expect(matchCategory("cortefiel", cats)).toBeNull();
   });
 });
+
+import { withLanguageKeywords } from "./categories";
+
+describe("English", () => {
+  const en = withLanguageKeywords(cats, "en");
+  const add = (text: string) => {
+    const cmd = interpret(text, en, TODAY, "en");
+    if (cmd.kind !== "add") throw new Error(`${text} → ${JSON.stringify(cmd)}`);
+    return cmd.items.map((x) => [x.amount, cats.find((c) => c.id === x.categoryId)?.name ?? null, x.concept, x.date]);
+  };
+
+  it.each([
+    ["12.50 at the supermarket", [[12.5, "Supermercado", "Supermarket", TODAY]]],
+    ["I spent 20 euros on gas.", [[20, "Gasolina", "Gas", TODAY]]],
+    ["€30 for petrol", [[30, "Gasolina", "Petrol", TODAY]]],
+    ["Netflix 13.99", [[13.99, "Suscripciones", "Netflix", TODAY]]],
+    ["Two coffees, 3.40 euros", [[3.4, "Restaurantes", "Two coffees", TODAY]]],
+    ["1,200 for rent", [[1200, "Hogar", "Rent", TODAY]]],
+    ["60 on the electricity bill", [[60, "Facturas", "Electricity bill", TODAY]]],
+    [
+      "12.50 at the supermarket and 30 for gas",
+      [
+        [12.5, "Supermercado", "Supermarket", TODAY],
+        [30, "Gasolina", "Gas", TODAY],
+      ],
+    ],
+    [
+      "10 for gas, 5 for coffee and 8 at the movies",
+      [
+        [10, "Gasolina", "Gas", TODAY],
+        [5, "Restaurantes", "Coffee", TODAY],
+        [8, "Ocio", "Movies", TODAY],
+      ],
+    ],
+    ["twelve fifty at the bakery", [[12.5, "Supermercado", "Bakery", TODAY]]],
+    ["twenty five euros at Zara", [[25, "Ropa", "Zara", TODAY]]],
+    ["twenty bucks on dinner", [[20, "Restaurantes", "Dinner", TODAY]]],
+    ["two hundred and fifty for the phone", [[250, "Facturas", "Phone", TODAY]]],
+    ["twelve and a half on bread", [[12.5, "Supermercado", "Bread", TODAY]]],
+    ["50 cents for parking", [[0.5, "Transporte", "Parking", TODAY]]],
+    ["yesterday 25 at the restaurant", [[25, "Restaurantes", "Restaurant", "2026-12-24"]]],
+    ["last Monday 60 for gas", [[60, "Gasolina", "Gas", "2026-12-21"]]],
+    ["on the 3rd, 15 at the pharmacy", [[15, "Salud", "Pharmacy", "2026-12-03"]]],
+    ["November 28 90 for electricity", [[90, "Facturas", "Electricity", "2026-11-28"]]],
+    ["the day before yesterday 9 at the cinema", [[9, "Ocio", "Cinema", "2026-12-23"]]],
+    ["15 euros at Cortefiel", [[15, null, "Cortefiel", TODAY]]],
+  ])("%s", (text, expected) => expect(add(text)).toEqual(expected));
+
+  const cmd = (text: string) => interpret(text, en, TODAY, "en");
+  const LAST = { count: 1, categoryId: null, text: null, date: null };
+
+  it.each([
+    ["delete the last one", LAST],
+    ["Remove the last expense.", LAST],
+    ["delete the last two", { ...LAST, count: 2 }],
+    ["delete the gas one", { ...LAST, categoryId: id("Gasolina") }],
+    ["remove the supermarket one from yesterday", { ...LAST, categoryId: id("Supermercado"), date: "2026-12-24" }],
+  ])("delete: %s", (text, target) => expect(cmd(text)).toEqual({ kind: "delete", target }));
+
+  it.each([
+    ["change the last one to 15", LAST, { amount: 15 }],
+    ["change the last one to restaurants", LAST, { categoryId: id("Restaurantes") }],
+    ["change the gas one from yesterday to 40 euros", { ...LAST, categoryId: id("Gasolina"), date: "2026-12-24" }, { amount: 40 }],
+    ["make it 18", LAST, { amount: 18 }],
+    ["no, it was 15", LAST, { amount: 15 }],
+    ["No, it was clothes", LAST, { categoryId: id("Ropa") }],
+    ["no, 12.30", LAST, { amount: 12.3 }],
+  ])("update: %s", (text, target, change) => expect(cmd(text)).toEqual({ kind: "update", target, change }));
+
+  it("explains in English when there is no amount", () => {
+    expect(cmd("at the supermarket")).toEqual({ kind: "none", reason: 'I couldn\'t find an amount in "at the supermarket".' });
+  });
+});

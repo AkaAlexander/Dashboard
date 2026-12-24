@@ -1,0 +1,151 @@
+/** Interface texts in Spanish and English. The language is kept in the "lang" cookie. */
+export type Lang = "es" | "en";
+export const LANGS: Lang[] = ["es", "en"];
+export const LANG_COOKIE = "lang";
+
+export const isLang = (v: unknown): v is Lang => v === "es" || v === "en";
+
+const es = {
+  nav: { expenses: "Gastos", types: "Tipos", language: "Idioma" },
+  month: { prev: "Mes anterior", next: "Mes siguiente" },
+  summary: {
+    spent: "Gastado este mes",
+    count: (n: number) => `${n} ${n === 1 ? "gasto" : "gastos"}`,
+    perDay: (x: string) => `${x} al día de media`,
+  },
+  ask: {
+    title: (concept: string, amount: string) => `¿De qué tipo es «${concept}» (${amount})?`,
+    thisOne: "este gasto",
+    more: (n: number) => `y ${n} más`,
+    hint: "Elige uno o dilo («ropa»). Lo recordaré para la próxima vez.",
+  },
+  add: { title: "Apunta un gasto", byHand: "o a mano" },
+  list: { title: "Gastos", empty: "No hay gastos este mes.", said: (s: string) => `Dicho: «${s}»`, delete: "Borrar" },
+  chart: { title: "En qué se va el dinero", total: "Total del mes", none: "Sin gastos", aria: "Gastos del mes por tipo", empty: "Cuando apuntes gastos, aquí verás en qué se va el dinero." },
+  voice: {
+    placeholder: "Dicta o escribe un gasto…",
+    asking: "Di el tipo: «ropa», «ocio»…",
+    aria: "Gasto u orden",
+    shortcut: "Doble Shift",
+    hint: "para dictar con Voice Flow, o escribe y pulsa Enter.",
+    examples: "Prueba «12,50 en el súper y 30 de gasolina», «borra el último» o «no, eran 15».",
+    speak: "Hablar",
+    stop: "Parar",
+    micTitle: "Micrófono del navegador",
+    micError: "No se ha podido usar el micrófono del navegador.",
+    speechLang: "es-ES",
+  },
+  form: { amount: "Cantidad", amountPlaceholder: "0,00 €", concept: "Concepto", type: "Tipo", date: "Fecha", add: "Añadir gasto", save: "Guardar", cancel: "Cancelar" },
+  toast: {
+    added: (amount: string, type: string) => `Añadido: ${amount} · ${type}`,
+    addedMany: (n: number, total: string) => `Añadidos ${n} gastos · ${total}`,
+    deleted: (what: string) => `Borrado: ${what}`,
+    deletedMany: (n: number) => `Borrados ${n} gastos`,
+    changed: "Cambiado",
+    filed: "Anotado",
+    filedIn: (type: string) => `Anotado en ${type}`,
+    learned: (word: string) => `. La próxima vez reconoceré «${word}»`,
+    undo: "Deshacer",
+    close: "Cerrar",
+  },
+  types: {
+    title: "Tipos de gasto",
+    intro: "Cada tipo reconoce sus palabras clave al hablar: «súper», «Mercadona»… Las que enseñas al contestar una pregunta aparecen aquí.",
+    keywords: "Palabras clave",
+    keywordsPlaceholder: "Separadas por comas: súper, Mercadona, Lidl…",
+    delete: "Borrar",
+    confirmDelete: (name: string) => `¿Borrar el tipo «${name}»? Sus gastos se quedan, sin tipo, y te preguntaré de nuevo.`,
+    discard: "Descartar",
+    save: "Guardar",
+    new: "Nuevo tipo",
+    namePlaceholder: "Nombre (p. ej. Mascotas)",
+    newKeywordsPlaceholder: "Palabras clave: veterinario, pienso…",
+    add: "Añadir",
+    name: "Nombre",
+    color: "Color",
+    englishNote: "",
+  },
+  errors: {
+    invalid: "Datos no válidos.",
+    duplicate: "Ya existe un tipo con ese nombre.",
+    failed: "Algo ha fallado. Inténtalo de nuevo.",
+    notFound: "No existe.",
+    noTarget: "No encuentro ese gasto.",
+    badResponse: "Respuesta no válida del servidor.",
+  },
+};
+
+export type Dict = typeof es;
+
+const en: Dict = {
+  nav: { expenses: "Expenses", types: "Types", language: "Language" },
+  month: { prev: "Previous month", next: "Next month" },
+  summary: {
+    spent: "Spent this month",
+    count: (n) => `${n} ${n === 1 ? "expense" : "expenses"}`,
+    perDay: (x) => `${x} a day on average`,
+  },
+  ask: {
+    title: (concept, amount) => `What type is "${concept}" (${amount})?`,
+    thisOne: "this expense",
+    more: (n) => `and ${n} more`,
+    hint: 'Pick one or say it ("clothes"). I\'ll remember it next time.',
+  },
+  add: { title: "Add an expense", byHand: "or by hand" },
+  list: { title: "Expenses", empty: "No expenses this month.", said: (s) => `Said: "${s}"`, delete: "Delete" },
+  chart: { title: "Where the money goes", total: "Month total", none: "No expenses", aria: "This month's spending by type", empty: "Once you add expenses, you'll see here where the money goes." },
+  voice: {
+    placeholder: "Say or type an expense…",
+    asking: 'Say the type: "clothes", "fun"…',
+    aria: "Expense or command",
+    shortcut: "Double Shift",
+    hint: "to dictate with Voice Flow, or type and press Enter.",
+    examples: 'Try "12.50 at the supermarket and 30 for gas", "delete the last one" or "no, it was 15".',
+    speak: "Speak",
+    stop: "Stop",
+    micTitle: "Browser microphone",
+    micError: "The browser microphone could not be used.",
+    speechLang: "en-US",
+  },
+  form: { amount: "Amount", amountPlaceholder: "€0.00", concept: "Description", type: "Type", date: "Date", add: "Add expense", save: "Save", cancel: "Cancel" },
+  toast: {
+    added: (amount, type) => `Added: ${amount} · ${type}`,
+    addedMany: (n, total) => `Added ${n} expenses · ${total}`,
+    deleted: (what) => `Deleted: ${what}`,
+    deletedMany: (n) => `Deleted ${n} expenses`,
+    changed: "Changed",
+    filed: "Filed",
+    filedIn: (type) => `Filed under ${type}`,
+    learned: (word) => `. Next time I'll recognize "${word}"`,
+    undo: "Undo",
+    close: "Close",
+  },
+  types: {
+    title: "Expense types",
+    intro: 'Each type recognizes its keywords when you speak: "supermarket", "Lidl"… The ones you teach it by answering a question show up here.',
+    keywords: "Keywords",
+    keywordsPlaceholder: "Comma-separated: supermarket, Lidl…",
+    delete: "Delete",
+    confirmDelete: (name) => `Delete the type "${name}"? Its expenses are kept, without a type, and I'll ask again.`,
+    discard: "Discard",
+    save: "Save",
+    new: "New type",
+    namePlaceholder: "Name (e.g. Pets)",
+    newKeywordsPlaceholder: "Keywords: vet, pet food…",
+    add: "Add",
+    name: "Name",
+    color: "Color",
+    englishNote: "Built-in types also understand their usual English words (groceries, rent, gas…), so they are not listed here.",
+  },
+  errors: {
+    invalid: "Invalid data.",
+    duplicate: "A type with that name already exists.",
+    failed: "Something went wrong. Please try again.",
+    notFound: "Not found.",
+    noTarget: "I can't find that expense.",
+    badResponse: "Invalid response from the server.",
+  },
+};
+
+export const DICTS: Record<Lang, Dict> = { es, en };
+export const dict = (lang: Lang): Dict => DICTS[lang];

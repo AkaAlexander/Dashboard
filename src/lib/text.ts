@@ -7,9 +7,14 @@ export function normalize(s: string): string {
     .trim();
 }
 
+type Lang = "es" | "en";
+
 // useGrouping "always": Spanish rules leave 4-digit numbers ungrouped ("1314,44 €"), which reads worse.
-const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" });
-export const money = (cents: number) => euro.format(cents / 100);
+const EURO = {
+  es: new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" }),
+  en: new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }),
+};
+export const money = (cents: number, lang: Lang = "es") => EURO[lang].format(cents / 100);
 
 /** Dates are plain "YYYY-MM-DD" strings in the user's local calendar. */
 export function isoDate(d: Date): string {
@@ -42,17 +47,24 @@ export function addMonths(month: string, delta: number): string {
   return d.toISOString().slice(0, 7);
 }
 
-const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MONTH_NAMES = {
+  es: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+const DAY_NAMES = {
+  es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+};
 
-export function monthLabel(month: string): string {
+export function monthLabel(month: string, lang: Lang = "es"): string {
   const [y, m] = month.split("-").map(Number);
-  return `${MONTH_NAMES[m - 1]} ${y}`;
+  return `${MONTH_NAMES[lang][m - 1]} ${y}`;
 }
 
-export function dayLabel(date: string, today: string): string {
-  if (date === today) return "Hoy";
-  if (date === addDays(today, -1)) return "Ayer";
+export function dayLabel(date: string, today: string, lang: Lang = "es"): string {
+  if (date === today) return lang === "en" ? "Today" : "Hoy";
+  if (date === addDays(today, -1)) return lang === "en" ? "Yesterday" : "Ayer";
   const [, m, d] = date.split("-").map(Number);
-  const names = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-  return `${names[weekday(date)]} ${d} de ${MONTH_NAMES[m - 1]}`;
+  const day = DAY_NAMES[lang][weekday(date)];
+  return lang === "en" ? `${day}, ${MONTH_NAMES.en[m - 1]} ${d}` : `${day} ${d} de ${MONTH_NAMES.es[m - 1]}`;
 }

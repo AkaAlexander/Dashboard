@@ -14,7 +14,7 @@ const Patch = z.object({
 
 export async function PATCH(req: Request, { params }: Ctx) {
   const id = idOf((await params).id);
-  if (!id) return notFound();
+  if (!id) return await notFound();
   return handle(req, Patch, async (c) => {
     const category = await updateCategory(id, c);
     return category ? { category } : notFound();
@@ -23,7 +23,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
 export async function DELETE(_req: Request, { params }: Ctx) {
   const id = idOf((await params).id);
-  if (!id) return notFound();
+  if (!id) return await notFound();
   return handle(null, null, async () => {
     await deleteCategory(id);
     return {};

@@ -14,6 +14,18 @@ function hostnameOf(host: string): string {
 }
 
 export function middleware(req: NextRequest) {
+  // Pages: "?lang=en" / "?lang=es" chooses the language (handy for links and screenshots).
+  if (!req.nextUrl.pathname.startsWith("/api/")) {
+    const lang = req.nextUrl.searchParams.get("lang");
+    if (lang !== "es" && lang !== "en") return NextResponse.next();
+    // No redirect (it would switch 127.0.0.1 for localhost and lose the cookie): this request already
+    // renders in that language, and the cookie keeps it for the next ones.
+    req.cookies.set("lang", lang);
+    const res = NextResponse.next({ request: { headers: req.headers } });
+    res.cookies.set("lang", lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+    return res;
+  }
+
   const host = req.headers.get("host") ?? "";
   const name = hostnameOf(host).toLowerCase();
   const allowed = (process.env.ALLOWED_HOSTS ?? "")
@@ -39,4 +51,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: "/api/:path*" };
+export const config = { matcher: ["/api/:path*", "/", "/ajustes"] };

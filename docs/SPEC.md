@@ -1,76 +1,79 @@
-# Dashboard: finanzas por voz
+# Dashboard: voice expense tracker
 
-> Estado: **esqueleto funcionando** (25-12-2026). Pendiente: probarlo con el uso real.
+> Status: **MVP working** (2026-12-25), in Spanish and English. Next: real-world use.
 
-## Problema
+## Problem
 
-Apuntar gastos es tedioso: abrir una app, elegir categoría, teclear la cantidad… y al final se deja de hacer.
-Quiero registrar un gasto **diciéndolo en voz alta**, en el ordenador o en el móvil, en un par de segundos.
+Tracking expenses is tedious: open an app, pick a category, type the amount… and you end up giving up.
+I want to record an expense **by saying it out loud**, on the computer or the phone, in a couple of seconds.
 
-## Usuario
+## User
 
-Solo yo. **Fase 1: solo en el PC** (navegador en `localhost`). Fase 2: también desde el móvil (Android), con los mismos datos.
+Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the phone (Android), with the same data.
 
-## Idea principal
+## Main idea
 
-1. Pulso el micrófono y digo: *«12,50 en el supermercado»*.
-2. El texto se convierte en un registro: **cantidad** 12,50 €, **tipo** Supermercado, **fecha** hoy.
-3. También por voz: *«borra el último gasto»*, *«cambia el supermercado de ayer a 15 euros»*.
-4. Un **gráfico de tarta** muestra en qué tipos se ha ido el dinero del mes.
+1. I press the microphone and say: *"12.50 at the supermarket"*.
+2. The text becomes a record: **amount** €12.50, **type** Groceries, **date** today.
+3. Also by voice: *"delete the last one"*, *"change the supermarket one from yesterday to 15 euros"*.
+4. A **pie chart** shows which types the month's money went on.
 
 ## MVP
 
-- [x] Dictar un gasto (cantidad + tipo, fecha opcional: «ayer», «el lunes») y guardarlo.
-- [x] Confirmación visible de lo entendido, con deshacer en un toque.
-- [x] Modificar y borrar por voz (y también tocando la lista, por si la voz falla).
-- [x] Varios gastos en una frase: «10 de gasolina y 5 de café» → dos registros.
-- [x] Tipos con palabras clave: «súper», «Mercadona», «Lidl» → Supermercado.
-- [x] Si no reconoce el tipo, **pregunta** (eliges de la lista) y **aprende** esa palabra para la próxima vez.
-- [x] Gráfico de tarta del mes por tipo + total del mes; cambiar de mes.
-- [x] Funciona en el PC (fase 1). Preparado para llevarlo al móvil sin rehacerlo (fase 2).
+- [x] Dictate an expense (amount + type, optional date: "yesterday", "last Monday") and save it.
+- [x] Visible confirmation of what was understood, with one-tap undo.
+- [x] Change and delete by voice (and by tapping the list, in case the voice fails).
+- [x] Several expenses in one sentence: "10 for gas and 5 for coffee" → two records.
+- [x] Types with keywords: "supermarket", "Lidl" → Groceries.
+- [x] When the type is unknown, **ask** (pick from the list or say it) and **learn** the word for next time.
+- [x] Monthly pie chart by type + month total; switch months.
+- [x] Interface and voice commands in Spanish and English (ES · EN switch).
+- [x] Works on the PC (phase 1), ready to move to the phone without a rewrite (phase 2).
 
-## Fuera de alcance (por ahora)
+## Out of scope (for now)
 
-- Ingresos, presupuestos, ahorro y objetivos.
-- Conexión con el banco o importar extractos.
-- Varios usuarios o compartir gastos.
-- Varias monedas.
-- Acceso desde el móvil (fase 2).
+- Income, budgets, savings and goals.
+- Bank connections or statement imports.
+- Several users or shared expenses.
+- Several currencies.
+- Access from the phone (phase 2).
 
-## Datos
+## Data
 
-- Registro: `id, cantidad, tipo, concepto (texto dicho), fecha, creado`.
-- Tipos iniciales: Supermercado, Restaurantes, Transporte, Gasolina, Hogar, Facturas, Ocio, Salud, Ropa, Suscripciones, Otros.
-- Son datos personales: se guardan solo en mi PC. (Excepción: el audio pasa por el reconocimiento de voz del navegador.)
+- Record: `id, amount, type, description, said (the original sentence), date, created`.
+- Built-in types: Groceries, Restaurants, Transport, Gas, Home, Bills, Entertainment, Health, Clothes, Subscriptions, Other. They are stored with their Spanish names and translated on screen; types you create keep the name you give them.
+- Personal data: stored on my PC only. (Exception: with the browser microphone, the audio goes through the browser's speech recognition.)
 
-## Restricciones
+## Constraints
 
-- **Totalmente gratis**: sin APIs de pago.
-- Debe entender bien español hablado: «doce con cincuenta», «12,50», «veinte pavos».
+- **Completely free**: no paid APIs.
+- Must understand spoken Spanish and English: "doce con cincuenta", "12,50", "veinte pavos", "twelve fifty", "12.50", "twenty bucks".
 
-## Decisiones
+## Decisions
 
-| Tema | Propuesta | Por qué |
+| Topic | Choice | Why |
 |---|---|---|
-| Voz → texto | **Voice Flow** en el PC (local, pega el texto con Ctrl+V); micrófono del navegador (Web Speech) como alternativa en el móvil | Gratis y sin servidor. Móvil: Android, donde funciona bien. Nota: el navegador envía el audio a Google/Microsoft para reconocerlo. Alternativa 100 % local más adelante: Whisper. |
-| Texto → registro | Intérprete propio por reglas (cantidades en español + palabras clave por tipo) | Gratis, instantáneo, predecible y sin IA. IA local (Ollama) solo como opción para frases raras. |
-| App | Next.js + TypeScript + Tailwind, PWA | Mismo stack que The Carrot Book. |
-| Gráfico | SVG propio (donut) | Sin dependencias; tarta interactiva sencilla. |
-| Datos | SQLite local (libSQL) en el PC | Fase 1 solo PC. libSQL permite pasar a Turso o abrirlo al móvil en la fase 2 sin cambiar el código. |
+| Speech → text | **Voice Flow** on the PC (local, pastes the text with Ctrl+V); browser microphone (Web Speech) as the fallback on the phone | Free, no server. Phone: Android, where it works well. Note: the browser sends the audio to Google/Microsoft. A fully local option later: Whisper. |
+| Text → record | Own rule-based parser (amounts, dates and keywords in Spanish and English) | Free, instant, predictable, no AI. Local AI (Ollama) only as an option for unusual sentences. |
+| Languages | Both vocabularies always active; the ES · EN switch (a cookie) sets the interface, the number format ("1.200" vs "1,200") and the messages | You can speak either language; the parser needs no setting. |
+| App | Next.js + TypeScript + Tailwind | Same stack as The Carrot Book. |
+| Chart | Hand-made SVG (donut and bar) | No dependencies; simple interactive chart. |
+| Data | Local SQLite (libSQL) on the PC | Phase 1 is PC only. libSQL can move to Turso or open to the phone in phase 2 without code changes. |
+| Design | Soft frosted cards, pastel-orange accent, Urbanist font | Calm and pleasant to open every day. |
 
-## Preguntas resueltas
+## Answered questions
 
-| Pregunta | Respuesta |
+| Question | Answer |
 |---|---|
-| Móvil | Android |
-| Alojamiento | De momento solo en el PC |
-| Tipo no reconocido | Preguntar y aprender la palabra |
-| Varios gastos por frase | Sí |
+| Phone | Android |
+| Hosting | PC only, for now |
+| Unknown type | Ask and learn the word |
+| Several expenses per sentence | Yes |
+| Save or confirm | Save at once, with "Undo" |
+| Microphone on the PC | Voice Flow (double Shift) |
+| Editing types | Yes, in "Types" (name, color, keywords) |
+| Languages | Spanish and English |
 
-| Guardar o confirmar | Guardar al momento, con «Deshacer» |
-| Activar el micrófono en el PC | Voice Flow (doble Shift) |
-| Editar los tipos | Sí, en «Tipos» (nombre, color, palabras clave) |
+## Success criterion
 
-## Criterio de éxito
-
-Durante un mes, apunto **todos** mis gastos por voz sin abrir ningún formulario, y el gráfico del mes refleja la realidad.
+For a month, I record **all** my expenses by voice without opening a single form, and the month's chart matches reality.

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
+import { dict, type Lang } from "@/lib/i18n";
 import type { SayResult } from "@/lib/say";
 import { isoDate } from "@/lib/text";
 
@@ -24,6 +25,7 @@ declare global {
 }
 
 type Props = {
+  lang: Lang;
   /** Expense whose category is being asked: saying just "ropa" answers it. */
   asking: number | null;
   onResult: (r: SayResult) => void;
@@ -34,7 +36,8 @@ type Props = {
  * One text box that is always ready: Voice Flow pastes the dictation here (Ctrl+V) and it is processed
  * at once. You can also type and press Enter, or use the browser's microphone (on the phone).
  */
-export function VoiceBox({ asking, onResult, onError }: Props) {
+export function VoiceBox({ lang, asking, onResult, onError }: Props) {
+  const t = dict(lang).voice;
   const input = useRef<HTMLInputElement>(null);
   const recognition = useRef<Recognition | null>(null);
   const [text, setText] = useState("");
@@ -85,7 +88,7 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
     const Ctor = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Ctor) return;
     const rec = new Ctor();
-    rec.lang = "es-ES";
+    rec.lang = t.speechLang;
     rec.interimResults = true;
     rec.continuous = false;
     let finalText = "";
@@ -99,7 +102,7 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
       setText(finalText + interim);
     };
     rec.onerror = (e) => {
-      if (e.error !== "no-speech" && e.error !== "aborted") onError("No se ha podido usar el micrófono del navegador.");
+      if (e.error !== "no-speech" && e.error !== "aborted") onError(t.micError);
     };
     rec.onend = () => {
       setListening(false);
@@ -128,8 +131,8 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
             // Voice Flow (Handy) pastes with Ctrl+V: process the dictation right away.
             if ((e.nativeEvent as InputEvent).inputType === "insertFromPaste") submit(e.target.value);
           }}
-          placeholder={asking ? "Di el tipo: «ropa», «ocio»…" : "Dicta o escribe un gasto…"}
-          aria-label="Gasto u orden"
+          placeholder={asking ? t.asking : t.placeholder}
+          aria-label={t.aria}
           className="input !py-3.5 text-base"
           disabled={busy}
         />
@@ -138,16 +141,15 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
             type="button"
             onClick={toggleMic}
             className={`btn-round !h-[50px] !w-[50px] shrink-0 ${listening ? "!border-danger !bg-danger text-white" : ""}`}
-            aria-label={listening ? "Parar" : "Hablar"}
-            title="Micrófono del navegador"
+            aria-label={listening ? t.stop : t.speak}
+            title={t.micTitle}
           >
             <MicIcon />
           </button>
         )}
       </form>
       <p className="mt-2.5 px-1 text-xs text-muted">
-        <kbd className="rounded-md border border-white/80 bg-soft px-1.5 py-0.5 font-semibold">Doble Shift</kbd> para dictar con Voice Flow, o escribe y pulsa Enter.
-        Prueba «12,50 en el súper y 30 de gasolina», «borra el último» o «no, eran 15».
+        <kbd className="rounded-md border border-white/80 bg-soft px-1.5 py-0.5 font-semibold">{t.shortcut}</kbd> {t.hint} {t.examples}
       </p>
     </div>
   );

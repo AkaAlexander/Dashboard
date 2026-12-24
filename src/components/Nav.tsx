@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const LINKS = [
-  { href: "/", label: "Gastos" },
-  { href: "/ajustes", label: "Tipos" },
-];
+import { dict, type Lang } from "@/lib/i18n";
 
 /** Pill navigation; the current page is highlighted in pastel orange. */
-export function Nav() {
+export function Nav({ lang }: { lang: Lang }) {
   const path = usePathname();
+  const t = dict(lang).nav;
+  const LINKS = [
+    { href: "/", label: t.expenses },
+    { href: "/ajustes", label: t.types },
+  ];
   return (
     <nav className="flex items-center gap-1 rounded-full border border-white/70 bg-card p-1.5 shadow-[0_10px_40px_-12px_rgba(70,45,25,0.14)] backdrop-blur-xl">
       {LINKS.map((l) => {

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { api, parseCents } from "@/lib/client";
 import type { Category } from "@/lib/db";
+import { dict, type Lang } from "@/lib/i18n";
 import { isoDate } from "@/lib/text";
 
-type Props = { categories: Category[]; onAdded: (ids: number[], cents: number, categoryId: number | null) => void; onError: (m: string) => void };
+type Props = { lang: Lang; categories: Category[]; onAdded: (ids: number[], cents: number, categoryId: number | null) => void; onError: (m: string) => void };
 
 /** Adding by hand, for when talking is not an option: amount, what for, date and a type chip. */
-export function QuickAdd({ categories, onAdded, onError }: Props) {
+export function QuickAdd({ lang, categories, onAdded, onError }: Props) {
+  const t = dict(lang).form;
   const [amount, setAmount] = useState("");
   const [concept, setConcept] = useState("");
   const [date, setDate] = useState(() => isoDate(new Date()));
@@ -38,10 +40,10 @@ export function QuickAdd({ categories, onAdded, onError }: Props) {
   return (
     <form onSubmit={add} className="space-y-3">
       <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2">
-        <input className="input tabular" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00 €" inputMode="decimal" aria-label="Cantidad" />
-        <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder="Concepto" aria-label="Concepto" />
+        <input className="input tabular" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t.amountPlaceholder} inputMode="decimal" aria-label={t.amount} />
+        <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={t.concept} aria-label={t.concept} />
       </div>
-      <input className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Fecha" />
+      <input className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={t.date} />
       <div className="flex flex-wrap gap-1.5">
         {categories.map((c) => (
           <button type="button" key={c.id} onClick={() => setCategoryId(c.id)} className={`chip ${categoryId === c.id ? "chip-on" : ""}`}>
@@ -51,7 +53,7 @@ export function QuickAdd({ categories, onAdded, onError }: Props) {
         ))}
       </div>
       <button className="btn btn-primary w-full !py-3 text-base" disabled={!cents || busy}>
-        Añadir gasto
+        {t.add}
       </button>
     </form>
   );

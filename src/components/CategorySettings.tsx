@@ -2,14 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PALETTE } from "@/lib/categories";
+import { PALETTE, categoryName } from "@/lib/categories";
 import { api } from "@/lib/client";
 import type { Category } from "@/lib/db";
+import { dict, type Dict, type Lang } from "@/lib/i18n";
 
 const toList = (s: string) => s.split(/[,\n]/).map((k) => k.trim()).filter(Boolean);
 
-export function CategorySettings({ categories }: { categories: Category[] }) {
+export function CategorySettings({ categories, lang }: { categories: Category[]; lang: Lang }) {
   const router = useRouter();
+  const t = dict(lang);
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -25,59 +27,66 @@ export function CategorySettings({ categories }: { categories: Category[] }) {
 
   return (
     <div className="mt-6 space-y-3">
-      {error && <p className="rounded-xl bg-danger/10 px-4 py-2 text-sm text-danger">{error}</p>}
+      {error && <p className="rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">{error}</p>}
       {categories.map((c) => (
-        <CategoryRow key={`${c.id}-${c.name}-${c.color}-${c.keywords.join()}`} category={c} run={run} />
+        <CategoryRow key={`${c.id}-${c.name}-${c.color}-${c.keywords.join()}-${lang}`} category={c} label={categoryName(c.name, lang)} t={t} run={run} />
       ))}
-      <NewCategory run={run} used={categories.map((c) => c.color)} />
+      <NewCategory run={run} t={t} used={categories.map((c) => c.color)} />
     </div>
   );
 }
 
 type Run = (fn: () => Promise<unknown>) => Promise<boolean>;
 
-function CategoryRow({ category, run }: { category: Category; run: Run }) {
-  const [name, setName] = useState(category.name);
+/** `label`: the name as shown in the chosen language. It is only saved if you change it. */
+function CategoryRow({ category, label, t, run }: { category: Category; label: string; t: Dict; run: Run }) {
+  const [name, setName] = useState(label);
   const [color, setColor] = useState(category.color);
   const [keywords, setKeywords] = useState(category.keywords.join(", "));
-  const dirty = name !== category.name || color !== category.color || keywords !== category.keywords.join(", ");
+  const dirty = name !== label || color !== category.color || keywords !== category.keywords.join(", ");
 
   return (
     <div className="card !p-4">
       <div className="flex items-center gap-3">
-        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent" aria-label="Color" />
-        <input className="input font-medium" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nombre" />
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent" aria-label={t.types.color} />
+        <input className="input font-semibold" value={name} onChange={(e) => setName(e.target.value)} aria-label={t.types.name} />
         <button
-          className="btn btn-ghost shrink-0 text-danger"
+          className="btn btn-ghost shrink-0 !text-danger"
           onClick={() => {
-            if (confirm(`¿Borrar el tipo «${category.name}»? Sus gastos se quedan, sin tipo, y te preguntaré de nuevo.`)) {
-              run(() => api("DELETE", `/api/categories/${category.id}`));
-            }
+            if (confirm(t.types.confirmDelete(label))) run(() => api("DELETE", `/api/categories/${category.id}`));
           }}
         >
-          Borrar
+          {t.types.delete}
         </button>
       </div>
-      <label className="label mt-3">Palabras clave</label>
-      <textarea className="input min-h-16 text-sm" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="Separadas por comas: súper, Mercadona, Lidl…" />
+      <label className="label mt-3">{t.types.keywords}</label>
+      <textarea className="input min-h-16 text-sm" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder={t.types.keywordsPlaceholder} />
       {dirty && (
         <div className="mt-2 flex justify-end gap-2">
           <button
             className="btn btn-ghost"
             onClick={() => {
-              setName(category.name);
+              setName(label);
               setColor(category.color);
               setKeywords(category.keywords.join(", "));
             }}
           >
-            Descartar
+            {t.types.discard}
           </button>
           <button
             className="btn btn-primary"
             disabled={!name.trim()}
-            onClick={() => run(() => api("PATCH", `/api/categories/${category.id}`, { name, color, keywords: toList(keywords) }))}
+            onClick={() =>
+              run(() =>
+                api("PATCH", `/api/categories/${category.id}`, {
+                  ...(name !== label && { name }),
+                  color,
+                  keywords: toList(keywords),
+                }),
+              )
+            }
           >
-            Guardar
+            {t.types.save}
           </button>
         </div>
       )}
@@ -85,7 +94,7 @@ function CategoryRow({ category, run }: { category: Category; run: Run }) {
   );
 }
 
-function NewCategory({ run, used }: { run: Run; used: string[] }) {
+function NewCategory({ run, t, used }: { run: Run; t: Dict; used: string[] }) {
   const [name, setName] = useState("");
   const [keywords, setKeywords] = useState("");
   const color = PALETTE.find((p) => !used.includes(p)) ?? PALETTE[0];
@@ -102,12 +111,12 @@ function NewCategory({ run, used }: { run: Run; used: string[] }) {
         }
       }}
     >
-      <p className="mb-2 font-medium">Nuevo tipo</p>
+      <p className="mb-2 font-semibold">{t.types.new}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre (p. ej. Mascotas)" />
-        <input className="input" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="Palabras clave: veterinario, pienso…" />
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.types.namePlaceholder} />
+        <input className="input" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder={t.types.newKeywordsPlaceholder} />
         <button className="btn btn-primary shrink-0" disabled={!name.trim()}>
-          Añadir
+          {t.types.add}
         </button>
       </div>
     </form>
