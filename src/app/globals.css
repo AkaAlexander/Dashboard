@@ -1,32 +1,18 @@
 @import "tailwindcss";
 
-/* Sober finance palette: cool greys and one emerald accent. */
+/* Soft, airy look: warm light background, frosted cards and one pastel-orange accent. */
 :root {
-  --bg: #f5f7fa;
-  --card: #ffffff;
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --soft: #f1f5f9;
-  --accent: #059669;
-  --accent-ink: #ffffff;
-  --accent-soft: #ecfdf5;
-  --danger: #dc2626;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1220;
-    --card: #111a2c;
-    --ink: #e5eaf2;
-    --muted: #93a1b5;
-    --line: #22304a;
-    --soft: #17223a;
-    --accent: #34d399;
-    --accent-ink: #052e1f;
-    --accent-soft: #0f2a24;
-    --danger: #f87171;
-  }
+  --bg: #f2eeeb;
+  --card: rgba(255, 255, 255, 0.58);
+  --ink: #1f1a17;
+  --muted: #8a7f77;
+  --line: rgba(31, 26, 23, 0.08);
+  --soft: rgba(255, 255, 255, 0.85);
+  --accent: #f8b98d;
+  --accent-strong: #f4a470;
+  --accent-ink: #4a2914;
+  --accent-soft: #fde9da;
+  --danger: #e5484d;
 }
 
 @theme inline {
@@ -37,33 +23,49 @@
   --color-line: var(--line);
   --color-soft: var(--soft);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-urbanist);
 }
 
 body {
-  background: var(--bg);
+  min-height: 100vh;
   color: var(--ink);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-urbanist), system-ui, sans-serif;
+  font-weight: 500; /* Urbanist is light at small sizes; medium reads like the reference design. */
+  background:
+    radial-gradient(1200px 600px at 15% -10%, #fbeee4 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, #ece7f1 0%, transparent 55%),
+    linear-gradient(180deg, #f4f0ed 0%, #ebe6e2 100%);
+  background-attachment: fixed;
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-card p-5 shadow-sm;
+    @apply rounded-[28px] border border-white/70 bg-card p-6 shadow-[0_10px_40px_-12px_rgba(70,45,25,0.14)] backdrop-blur-xl;
   }
   .input {
-    @apply w-full rounded-xl border border-line bg-card px-3 py-2 text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25;
+    @apply w-full rounded-2xl border border-white/80 bg-soft px-4 py-2.5 text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/30;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-accent text-accent-ink hover:opacity-90;
+    @apply bg-accent text-accent-ink shadow-[0_6px_18px_-6px_rgba(244,164,112,0.8)] hover:bg-accent-strong;
   }
   .btn-ghost {
-    @apply bg-soft text-ink hover:bg-line;
+    @apply border border-white/80 bg-soft text-ink hover:bg-white;
+  }
+  .btn-round {
+    @apply grid h-10 w-10 place-items-center rounded-full border border-white/80 bg-soft text-lg text-ink shadow-sm transition hover:bg-white;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/80 bg-soft px-3 py-1.5 text-sm font-medium transition hover:bg-white;
+  }
+  .chip-on {
+    @apply border-accent bg-accent text-accent-ink hover:bg-accent-strong;
   }
   .label {
     @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted;
@@ -72,4 +74,12 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Form controls do not inherit the font by default in every browser. */
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
 }

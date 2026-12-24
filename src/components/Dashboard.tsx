@@ -8,7 +8,9 @@ import { api } from "@/lib/client";
 import type { Category, Expense } from "@/lib/db";
 import type { SayResult } from "@/lib/say";
 import { addMonths, money, monthLabel } from "@/lib/text";
+import { CategoryBar } from "./CategoryBar";
 import { ExpenseList } from "./ExpenseList";
+import { QuickAdd } from "./QuickAdd";
 import { SpendingChart, type Slice } from "./SpendingChart";
 import { VoiceBox } from "./VoiceBox";
 
@@ -106,20 +108,59 @@ export function Dashboard({ month, today, categories, expenses, uncategorized }:
   }
   const slices = [...totals.values()].sort((a, b) => b.cents - a.cents);
 
+  const total = slices.reduce((sum, x) => sum + x.cents, 0);
+  const daysSoFar = month === today.slice(0, 7) ? Number(today.slice(8)) : new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+  const perDay = expenses.length ? Math.round(total / Math.max(1, daysSoFar)) : 0;
+
   return (
-    <div className="space-y-6">
-      <VoiceBox asking={asking?.id ?? null} onResult={onResult} onError={error} />
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Link href={`/?mes=${addMonths(month, -1)}`} className="btn-round" aria-label="Mes anterior">
+          ‹
+        </Link>
+        <h1 className="text-3xl font-bold capitalize tracking-tight">{monthLabel(month)}</h1>
+        <Link href={`/?mes=${addMonths(month, 1)}`} className="btn-round" aria-label="Mes siguiente">
+          ›
+        </Link>
+      </div>
+
+      <section className="card grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:items-center">
+        <div>
+          <p className="text-sm font-medium text-muted">Gastado este mes</p>
+          <p className="tabular mt-1 text-5xl font-extrabold tracking-tight sm:text-6xl">{money(total)}</p>
+          <p className="mt-2 text-sm text-muted">
+            {expenses.length} {expenses.length === 1 ? "gasto" : "gastos"}
+            {perDay > 0 && ` · ${money(perDay)} al día de media`}
+          </p>
+        </div>
+        <div className="space-y-4">
+          {slices.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {slices.slice(0, 4).map((s) => (
+                <div key={s.key} className="rounded-2xl border border-white/80 bg-soft px-4 py-3">
+                  <p className="flex items-center gap-1.5 truncate text-xs font-medium text-muted">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+                    {s.name}
+                  </p>
+                  <p className="tabular mt-0.5 text-lg font-bold">{money(s.cents)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <CategoryBar slices={slices} />
+        </div>
+      </section>
 
       {asking && (
-        <div className="card border-amber-300 bg-amber-50 dark:border-amber-700/60 dark:bg-amber-950/30">
-          <p className="font-medium">
+        <div className="card !border-accent/60 !bg-accent-soft/80">
+          <p className="font-semibold">
             ¿De qué tipo es «{asking.concept || "este gasto"}» ({money(asking.amountCents)})?
             {uncategorized.length > 1 && <span className="ml-2 text-sm font-normal text-muted">y {uncategorized.length - 1} más</span>}
           </p>
           <p className="mb-3 text-sm text-muted">Elige uno o dilo («ropa»). Lo recordaré para la próxima vez.</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {categories.map((c) => (
-              <button key={c.id} onClick={() => answer(c.id)} className="btn border border-line bg-card hover:bg-soft">
+              <button key={c.id} onClick={() => answer(c.id)} className="chip">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
                 {c.name}
               </button>
@@ -128,25 +169,33 @@ export function Dashboard({ month, today, categories, expenses, uncategorized }:
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <Link href={`/?mes=${addMonths(month, -1)}`} className="btn btn-ghost" aria-label="Mes anterior">
-          ‹
-        </Link>
-        <h1 className="text-xl font-semibold capitalize tracking-tight">{monthLabel(month)}</h1>
-        <Link href={`/?mes=${addMonths(month, 1)}`} className="btn btn-ghost" aria-label="Mes siguiente">
-          ›
-        </Link>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         <section className="card">
-          <h2 className="mb-4 font-semibold">En qué se va el dinero</h2>
-          <SpendingChart slices={slices} />
+          <h2 className="mb-4 text-xl font-bold tracking-tight">Apunta un gasto</h2>
+          <VoiceBox asking={asking?.id ?? null} onResult={onResult} onError={error} />
+          <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-muted">
+            <span className="h-px flex-1 bg-line" />o a mano<span className="h-px flex-1 bg-line" />
+          </div>
+          <QuickAdd
+            categories={categories}
+            onError={error}
+            onAdded={(ids, cents, categoryId) => {
+              show({
+                tone: "ok",
+                message: `Añadido: ${money(cents)} · ${nameOf(categoryId)}`,
+                undo: () => Promise.all(ids.map((x) => api("DELETE", `/api/expenses/${x}`))),
+              });
+              refresh();
+            }}
+          />
         </section>
+
         <section className="card">
-          <h2 className="mb-3 flex justify-between font-semibold">
+          <h2 className="mb-3 flex items-baseline justify-between text-xl font-bold tracking-tight">
             <span>Gastos</span>
-            <span className="tabular text-muted">{expenses.length}</span>
+            <span className="tabular text-sm font-medium text-muted">
+              {expenses.length} · {money(total)}
+            </span>
           </h2>
           <ExpenseList
             expenses={expenses}
@@ -160,13 +209,18 @@ export function Dashboard({ month, today, categories, expenses, uncategorized }:
             }}
           />
         </section>
+
+        <section className="card">
+          <h2 className="mb-4 text-xl font-bold tracking-tight">En qué se va el dinero</h2>
+          <SpendingChart slices={slices} />
+        </section>
       </div>
 
       {toast && (
         <div
           role="status"
-          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-lg ${
-            toast.tone === "error" ? "bg-danger text-white" : "bg-ink text-bg"
+          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-full px-5 py-3 text-sm font-medium shadow-[0_12px_40px_-10px_rgba(70,45,25,0.35)] ${
+            toast.tone === "error" ? "bg-danger text-white" : "bg-accent text-accent-ink"
           }`}
         >
           <span className="flex-1">{toast.message}</span>

@@ -7,7 +7,8 @@ export function normalize(s: string): string {
     .trim();
 }
 
-const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+// useGrouping "always": Spanish rules leave 4-digit numbers ungrouped ("1314,44 €"), which reads worse.
+const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" });
 export const money = (cents: number) => euro.format(cents / 100);
 
 /** Dates are plain "YYYY-MM-DD" strings in the user's local calendar. */

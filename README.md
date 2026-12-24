@@ -15,7 +15,7 @@ Say what you spent and it is recorded: *"12,50 en el súper y 30 de gasolina"* b
 
 ## Tech stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · libSQL (SQLite) · zod · Vitest
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 (Urbanist font) · libSQL (SQLite) · zod · Vitest
 
 ## Getting started
 

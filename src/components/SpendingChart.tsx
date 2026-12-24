@@ -15,9 +15,9 @@ export function SpendingChart({ slices }: { slices: Slice[] }) {
   let offset = 0;
 
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start lg:flex-col lg:items-center xl:flex-row xl:items-start">
+    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start lg:flex-col lg:items-center">
       <svg viewBox="0 0 180 180" className="h-44 w-44 shrink-0" role="img" aria-label="Gastos del mes por tipo">
-        <circle cx="90" cy="90" r={R} fill="none" stroke="var(--soft)" strokeWidth="26" />
+        <circle cx="90" cy="90" r={R} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="26" />
         <g transform="rotate(-90 90 90)">
           {slices.map((s) => {
             const len = (s.cents / total) * C;
@@ -57,7 +57,7 @@ export function SpendingChart({ slices }: { slices: Slice[] }) {
             key={s.key}
             onMouseEnter={() => setHover(s.key)}
             onMouseLeave={() => setHover(null)}
-            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${hover === s.key ? "bg-soft" : ""}`}
+            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${hover === s.key ? "bg-white/70" : ""}`}
           >
             <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: s.color }} />
             <span className="min-w-0 flex-1 truncate">{s.name}</span>

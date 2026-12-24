@@ -24,7 +24,7 @@ export function ExpenseList({ expenses, categories, today, onDeleted, onChanged,
   if (!expenses.length) return <p className="py-6 text-center text-sm text-muted">No hay gastos este mes.</p>;
 
   return (
-    <div className="space-y-5">
+    <div className="-mr-2 space-y-5 pr-2 lg:max-h-[620px] lg:overflow-y-auto">
       {days.map((day) => {
         const items = expenses.filter((e) => e.date === day);
         return (
@@ -114,8 +114,8 @@ function EditRow({
   }
 
   return (
-    <li className="space-y-2 rounded-xl bg-soft p-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <li className="space-y-2 rounded-2xl bg-white/70 p-3">
+      <div className="grid grid-cols-2 gap-2">
         <input className="input tabular" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Cantidad" inputMode="decimal" autoFocus />
         <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} aria-label="Concepto" />
         <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Tipo">

@@ -111,7 +111,7 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
   }
 
   return (
-    <div className="card">
+    <div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -130,14 +130,14 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
           }}
           placeholder={asking ? "Di el tipo: «ropa», «ocio»…" : "Dicta o escribe un gasto…"}
           aria-label="Gasto u orden"
-          className="input !rounded-2xl !py-3.5 text-lg"
+          className="input !py-3.5 text-base"
           disabled={busy}
         />
         {canListen && (
           <button
             type="button"
             onClick={toggleMic}
-            className={`btn !h-[54px] !w-[54px] !rounded-2xl ${listening ? "bg-danger text-white" : "btn-ghost"}`}
+            className={`btn-round !h-[50px] !w-[50px] shrink-0 ${listening ? "!border-danger !bg-danger text-white" : ""}`}
             aria-label={listening ? "Parar" : "Hablar"}
             title="Micrófono del navegador"
           >
@@ -145,11 +145,9 @@ export function VoiceBox({ asking, onResult, onError }: Props) {
           </button>
         )}
       </form>
-      <p className="mt-3 text-sm text-muted">
-        <kbd className="rounded border border-line bg-soft px-1.5 py-0.5 text-xs">Doble Shift</kbd> para dictar con Voice Flow, o escribe y pulsa Enter.
-      </p>
-      <p className="mt-1 text-sm text-muted">
-        Prueba: «12,50 en el súper y 30 de gasolina» · «ayer 25 en el restaurante» · «borra el último» · «no, eran 15»
+      <p className="mt-2.5 px-1 text-xs text-muted">
+        <kbd className="rounded-md border border-white/80 bg-soft px-1.5 py-0.5 font-semibold">Doble Shift</kbd> para dictar con Voice Flow, o escribe y pulsa Enter.
+        Prueba «12,50 en el súper y 30 de gasolina», «borra el último» o «no, eran 15».
       </p>
     </div>
   );
