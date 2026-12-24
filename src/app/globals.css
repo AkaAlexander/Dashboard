@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* Sober finance palette: cool greys and one emerald accent. */
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --soft: #f1f5f9;
+  --accent: #059669;
+  --accent-ink: #ffffff;
+  --accent-soft: #ecfdf5;
+  --danger: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1220;
+    --card: #111a2c;
+    --ink: #e5eaf2;
+    --muted: #93a1b5;
+    --line: #22304a;
+    --soft: #17223a;
+    --accent: #34d399;
+    --accent-ink: #052e1f;
+    --accent-soft: #0f2a24;
+    --danger: #f87171;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card p-5 shadow-sm;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-card px-3 py-2 text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-accent text-accent-ink hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply bg-soft text-ink hover:bg-line;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
