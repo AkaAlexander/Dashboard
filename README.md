@@ -59,15 +59,19 @@ Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
 ## How it works
 
 ```mermaid
-flowchart LR
-  V[Voice Flow / mic / keyboard] -- text --> B[Text box]
-  B --> S["/api/say"]
-  S --> P["parse.ts<br/>(rules, no AI)"]
-  P -- add / delete / update --> DB[(SQLite)]
-  P -- unknown type --> Q[Ask once, learn the word]
-  Q --> DB
-  DB --> UI[Summary, list and pie chart]
-  UI -- Undo --> DB
+%%{init: {"theme": "base", "flowchart": {"wrappingWidth": 420, "nodeSpacing": 70, "rankSpacing": 55}, "themeVariables": {"fontSize": "20px", "primaryColor": "#fde9da", "primaryBorderColor": "#f4a470", "primaryTextColor": "#1f1a17", "lineColor": "#8a7f77", "edgeLabelBackground": "#ffffff"}}}%%
+flowchart TB
+  A["🎙️ You speak or type<br/>Voice Flow · microphone · keyboard"]
+  B["🧠 parse.ts understands it<br/>amounts · dates · types · commands"]
+  C{"Known type?"}
+  E["❓ Asks once and learns the word"]
+  D[("💾 Saved on your PC (SQLite)")]
+  F["📊 Summary, list and pie chart"]
+  A --> B --> C
+  C -- yes --> D
+  C -- no --> E --> D
+  D --> F
+  F -. Undo .-> D
 ```
 
 - The text box keeps the focus. Voice Flow pastes the dictation with Ctrl+V, and the paste is sent straight away.
