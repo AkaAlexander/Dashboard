@@ -1,30 +1,59 @@
 # Dashboard: voice expense tracker
 
-Say what you spent and it is recorded: *"12,50 en el súper y 30 de gasolina"* becomes two expenses, each with its type, and a monthly pie chart shows where the money goes. Built to be the opposite of tedious: no forms, nothing to confirm, and everything can be undone.
+Say what you spent and it is recorded: *"12,50 en el súper y 30 de gasolina"* becomes two expenses, each with its type, and a monthly pie chart shows where the money goes. Built to be the opposite of tedious: no forms to fill, nothing to confirm, and everything can be undone.
+
+![Dashboard with a month of sample expenses](docs/screenshot.png)
+
+The interface is in Spanish.
 
 ## Features
 
-- **Speak or type**: works with [Voice Flow](https://github.com/AkaAlexander/Voice-Flow) (double Shift, the text is pasted and processed at once), the browser microphone, or the keyboard.
+- **Speak or type**: works with [Voice Flow](https://github.com/AkaAlexander/Voice-Flow) (double Shift: the dictation is pasted and processed at once), with the browser microphone, or with the keyboard.
 - **Several expenses per sentence**: *"10 de gasolina y 5 de café"*.
-- **Spanish as it is spoken**: *"12,50"*, *"doce con cincuenta"*, *"veinte pavos"*, *"un euro y medio"*; dates such as *"ayer"*, *"el lunes"*, *"el día 3"*.
+- **Spanish as it is spoken**: *"12,50"*, *"doce con cincuenta"*, *"veinte pavos"*, *"un euro y medio"*, and dates such as *"ayer"*, *"el lunes"* or *"el 28 de noviembre"*.
 - **Edit by voice**: *"borra el último"*, *"cambia el de gasolina de ayer a 40"*, *"no, eran 15"*, *"no, era de ropa"*.
-- **Learns your words**: when it does not know a type (*"15 en Cortefiel"*) it asks once, by voice or with a tap, and remembers it.
-- **Monthly pie chart** by type, with totals, and a list grouped by day where any expense can be edited.
-- **Editable types** with their keywords.
+- **Learns your words**: when it does not know a type (*"15 en Cortefiel"*) it saves the expense, asks once (by voice or with a tap) and remembers the answer.
+- **Undo everything**: every action shows a toast with *Deshacer*.
+- **Month at a glance**: total, daily average, top types, a bar split by type and a pie chart.
+- **Manual entry** with type chips, and any expense can be edited from the list.
+- **Editable types**: name, color and keywords.
 - **Free and local**: no paid APIs and no AI; the data stays on your PC.
 
 ## Tech stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 (Urbanist font) · libSQL (SQLite) · zod · Vitest
+| Area | Choice |
+| --- | --- |
+| App | Next.js 15 (App Router), React 19, TypeScript |
+| UI | Tailwind CSS 4, Urbanist font, hand-made SVG charts |
+| Data | libSQL (a local SQLite file; Turso-compatible) |
+| Validation | zod |
+| Tests | Vitest |
+
+## Requirements
+
+- Node.js 20 or newer.
+- Optional: [Voice Flow](https://github.com/AkaAlexander/Voice-Flow) for fully local dictation on Windows. Without it, use the microphone button (Chrome or Edge) or type.
 
 ## Getting started
 
 ```bash
+git clone https://github.com/AkaAlexander/Dashboard.git
+cd Dashboard
 npm install
 npm run dev      # http://127.0.0.1:3040
 ```
 
-Optional settings are in [`.env.example`](.env.example).
+Keep the page open, press double Shift (Voice Flow) and say an expense.
+
+## Configuration
+
+Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | `file:data/dashboard.db` | Where the data is stored; a `libsql://` URL for Turso |
+| `DATABASE_AUTH_TOKEN` | – | Turso token, only with a remote database |
+| `ALLOWED_HOSTS` | – | Extra host names allowed to reach the API (e.g. the PC's name on your network) |
 
 ## How it works
 
@@ -34,29 +63,42 @@ flowchart LR
   B --> S["/api/say"]
   S --> P["parse.ts<br/>(rules, no AI)"]
   P -- add / delete / update --> DB[(SQLite)]
-  DB --> UI[Pie chart + list]
+  P -- unknown type --> Q[Ask once, learn the word]
+  Q --> DB
+  DB --> UI[Summary, list and pie chart]
   UI -- Deshacer --> DB
 ```
 
-The interpreter in `src/lib/parse.ts` finds amounts, dates and keywords, splits the sentence into expenses and recognises commands. It is rule-based on purpose: instant, free and predictable.
+- The text box keeps the focus. Voice Flow pastes the dictation with Ctrl+V, and the paste is sent straight away.
+- `src/lib/parse.ts` turns the sentence into a command: it finds amounts (in digits or words), dates and type keywords, splits it into one expense per amount, and recognises delete, change and correction commands. It is rule-based on purpose: instant, free and predictable.
+- `src/lib/say.ts` applies the command and returns what the page needs to undo it.
+- Amounts are stored in cents, and dates as plain local `YYYY-MM-DD` strings.
 
 ## Tests
 
 ```bash
-npm test
+npm test           # parser tests with real Spanish sentences
 npm run typecheck
 npm run lint
 ```
 
 ## Privacy & security
 
-- Runs on `127.0.0.1`; the API only accepts requests from the app itself (Host and Origin checks).
-- With Voice Flow, speech recognition is local too. The browser microphone (Chrome/Edge) sends audio to Google or Microsoft to transcribe it.
+- Runs on `127.0.0.1`. The API only answers requests from the app itself: Host and Origin checks protect against DNS rebinding and CSRF.
+- Expenses are kept in a local file (`data/`), which is never committed.
+- With Voice Flow, speech recognition happens on your PC. The browser microphone (Chrome or Edge) sends audio to Google or Microsoft to transcribe it.
+- The font is downloaded at build time and served by the app, so the browser does not contact Google Fonts.
 
 ## Roadmap
 
 - Phase 2: use it from the phone with the same data (Turso, or the PC on the local network).
+- Export to CSV.
 - Optional local AI for unusual phrasings.
+
+## Development notes
+
+- The idea, scope and decisions are in [docs/SPEC.md](docs/SPEC.md) (in Spanish).
+- [CLAUDE.md](CLAUDE.md) explains the project to AI coding assistants. Every new phrase the parser must understand gets a test first.
 
 ## License
 
