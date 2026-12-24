@@ -59,19 +59,20 @@ Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
 ## How it works
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"wrappingWidth": 420, "nodeSpacing": 70, "rankSpacing": 55}, "themeVariables": {"fontSize": "20px", "primaryColor": "#fde9da", "primaryBorderColor": "#f4a470", "primaryTextColor": "#1f1a17", "lineColor": "#8a7f77", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TB
-  A["🎙️ You speak or type<br/>Voice Flow · microphone · keyboard"]
-  B["🧠 parse.ts understands it<br/>amounts · dates · types · commands"]
+  A["You speak or type<br/>Voice Flow · microphone · keyboard"]
+  B["parse.ts understands it<br/>amounts · dates · types · commands"]
   C{"Known type?"}
-  E["❓ Asks once and learns the word"]
-  D[("💾 Saved on your PC (SQLite)")]
-  F["📊 Summary, list and pie chart"]
+  E["Asks once and learns the word"]
+  D[("Saved on your PC (SQLite)")]
+  F["Summary, list and pie chart"]
   A --> B --> C
   C -- yes --> D
   C -- no --> E --> D
   D --> F
   F -. Undo .-> D
+  classDef step fill:#fde9da,stroke:#f4a470,stroke-width:2px,color:#1f1a17
+  class A,B,C,D,E,F step
 ```
 
 - The text box keeps the focus. Voice Flow pastes the dictation with Ctrl+V, and the paste is sent straight away.
