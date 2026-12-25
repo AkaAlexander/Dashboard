@@ -84,6 +84,7 @@ Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the p
 | Several expenses per sentence | Yes |
 | Save or confirm | Save at once, with "Undo" |
 | Microphone on the PC | Voice Flow (double Shift) |
+| Dictation feedback | A talking carrot rises from the bottom of the page. While a Dashboard page is on screen, the Dashboard hides Voice Flow's floating bar (Voice Flow keeps running and is not modified) so they never overlap; it comes back when the page is hidden or closed. Without Voice Flow, double Shift in the page dictates through Handy |
 | Editing types | Yes, in "Types" (name, color, keywords) |
 | Languages | Spanish and English |
 | Task fields | Text and priority |

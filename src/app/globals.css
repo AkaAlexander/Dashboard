@@ -249,6 +249,26 @@ html:active-view-transition .anim-fade-in {
   animation: none;
 }
 
+/* The talking carrot: rises from the bottom with a little bounce, sinks quicker. Only transform and opacity. */
+.carrot-voice {
+  transform: translate(-50%, 0);
+  transition:
+    transform 0.48s cubic-bezier(0.2, 0.8, 0.25, 1.12),
+    opacity 0.25s ease-out;
+  will-change: transform;
+}
+.carrot-voice-down {
+  transform: translate(-50%, calc(100% + 48px));
+  opacity: 0;
+  transition:
+    transform 0.33s ease-in,
+    opacity 0.33s ease-in;
+}
+.carrot-tag[data-speaking="true"] .carrot-listening,
+.carrot-tag[data-speaking="false"] .carrot-speaking {
+  display: none;
+}
+
 /* A row that leaves: it slides away and its space closes (grid rows from 1fr to 0fr). */
 .row-collapse {
   display: grid;

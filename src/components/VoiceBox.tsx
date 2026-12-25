@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { dict, type Lang } from "@/lib/i18n";
 import { isoDate } from "@/lib/text";
+import { announceVoice } from "./CarrotVoice";
 
 type Recognition = {
   lang: string;
@@ -109,10 +110,12 @@ export function VoiceBox<R>({ lang, url, asking = null, texts, onResult, onError
     };
     rec.onend = () => {
       setListening(false);
+      announceVoice(false);
       if (finalText.trim()) submit(finalText);
     };
     recognition.current = rec;
     setListening(true);
+    announceVoice(true);
     rec.start();
   }
 

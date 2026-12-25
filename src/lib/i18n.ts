@@ -28,6 +28,7 @@ const es = {
   add: { title: "Apunta un gasto o ingreso", byHand: "o a mano" },
   list: { title: "Movimientos", empty: "No hay movimientos este mes.", said: (s: string) => `Dicho: «${s}»`, delete: "Borrar" },
   chart: { title: "En qué se va el dinero", total: "Total del mes", none: "Sin gastos", aria: "Gastos del mes por tipo", empty: "Cuando apuntes gastos, aquí verás en qué se va el dinero." },
+  carrot: { listening: "Escuchando", speaking: "Hablando", writing: "Escribiendo…" },
   voice: {
     placeholder: "Dicta o escribe un gasto o ingreso…",
     asking: "Di el tipo: «ropa», «ocio»…",
@@ -216,6 +217,7 @@ const en: Dict = {
   add: { title: "Add an expense or income", byHand: "or by hand" },
   list: { title: "Transactions", empty: "Nothing recorded this month.", said: (s) => `Said: "${s}"`, delete: "Delete" },
   chart: { title: "Where the money goes", total: "Month total", none: "No expenses", aria: "This month's spending by type", empty: "Once you add expenses, you'll see here where the money goes." },
+  carrot: { listening: "Listening", speaking: "Speaking", writing: "Writing…" },
   voice: {
     placeholder: "Say or type an expense or income…",
     asking: 'Say the type: "clothes", "fun"…',

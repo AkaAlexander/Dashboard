@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { LangSwitch } from "@/components/LangSwitch";
 import { Nav } from "@/components/Nav";
 import { RouteSignal } from "@/components/RouteSignal";
+import { CarrotVoice } from "@/components/CarrotVoice";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { getLang, getTheme } from "@/lib/lang-server";
 import "./globals.css";
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Suspense fallback={null}>
           <RouteSignal />
         </Suspense>
+        <CarrotVoice lang={lang} />
       </body>
     </html>
   );

@@ -9,6 +9,7 @@ Available in English and Spanish: switch with the **ES · EN** button, and speak
 ## Features
 
 - **Speak or type**: works with [Voice Flow](https://github.com/AkaAlexander/Voice-Flow) (double Shift: the dictation is pasted and processed at once), with the browser microphone, or with the keyboard.
+- **A talking carrot while you dictate**: it rises from the bottom of the page, opens its mouth and shakes its leaves with your voice, and says when it is listening, hearing you or writing. With Voice Flow running, its floating bar is hidden while a Dashboard page is on screen and comes back when you leave, so the two never overlap. Voice Flow itself is not modified: the Dashboard server follows Handy's log and the microphone level Windows keeps (no audio is recorded), and only hides and shows Voice Flow's window. Without Voice Flow, double Shift inside the page starts the dictation with Handy.
 - **Several expenses per sentence**: *"10 for gas, 5 for coffee and 8 at the movies"*.
 - **Income and balance**: *"got paid 1,800"*, *"earned 200 from a side job"*, *"cobré 1.800 de nómina"*. Income has its own types (salary, side income, sales, refunds, gifts…) and the month shows income, spending and the balance. Mixed sentences work too: *"got paid 1,800 and spent 40 on gas"*.
 - **Natural amounts and dates**: *"12.50"*, *"twelve fifty"*, *"twenty bucks"*, *"twelve and a half"*, *"yesterday"*, *"last Monday"*, *"on the 3rd"*, *"November 28"*.
@@ -63,6 +64,8 @@ Everything is optional: copy [`.env.example`](.env.example) to `.env.local`.
 | --- | --- | --- |
 | `DATABASE_URL` | `file:data/dashboard.db` | Where the data is stored; a `libsql://` URL for Turso |
 | `DATABASE_AUTH_TOKEN` | – | Turso token, only with a remote database |
+| `HANDY_EXE` / `HANDY_LOG` | `%LOCALAPPDATA%\Handy\handy.exe` / `%LOCALAPPDATA%\com.pais.handy\logs\handy.log` | Handy, for the talking carrot and for dictating without Voice Flow |
+| `OLLAMA_URL` / `OLLAMA_EXE` | `http://127.0.0.1:11434` / `%LOCALAPPDATA%\Programs\Ollama\ollama.exe` | Ollama, started if needed when the page dictates without Voice Flow |
 | `ALLOWED_HOSTS` | – | Extra host names allowed to reach the API (e.g. the PC's name on your network) |
 
 ## How it works
