@@ -12,16 +12,17 @@ export type SayResult =
   | { kind: "answered"; before: Expense; after: Expense; learned: string | null }
   | { kind: "none"; reason: string };
 
-/** `asking`: the expense whose category the app is asking for; saying just "ropa" answers it. */
+/** `asking`: the record whose category the app is asking for; saying just "ropa" answers it. */
 export async function say(text: string, today: string, lang: Lang, asking?: number): Promise<SayResult> {
   const cats = withLanguageKeywords(await listCategories(), lang);
   const cmd = interpret(text, cats, today, lang);
   const notFound = { kind: "none", reason: dict(lang).errors.noTarget } as const;
   switch (cmd.kind) {
     case "none": {
-      const categoryId = asking ? matchCategory(text, cats) : null;
-      const before = asking && categoryId ? await getExpense(asking) : null;
-      if (!before || before.categoryId !== null || !categoryId) return cmd;
+      const before = asking ? await getExpense(asking) : null;
+      if (!before || before.categoryId !== null) return cmd;
+      const categoryId = matchCategory(text, cats.filter((c) => c.kind === before.kind));
+      if (!categoryId) return cmd;
       const after = await updateExpense(before.id, { categoryId });
       const learned = before.concept ? await learnKeyword(categoryId, before.concept) : null;
       return after ? { kind: "answered", before, after, learned } : cmd;
@@ -29,6 +30,7 @@ export async function say(text: string, today: string, lang: Lang, asking?: numb
     case "add": {
       const expenses = await createExpenses(
         cmd.items.map((x) => ({
+          kind: x.kind,
           amountCents: Math.round(x.amount * 100),
           categoryId: x.categoryId,
           concept: x.concept,

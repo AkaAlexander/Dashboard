@@ -1,7 +1,7 @@
 /**
  * Turns what you say into a command, in Spanish or English:
- * "12,50 en el súper y 30 de gasolina", "borra el último", "no, eran 15",
- * "12.50 at the supermarket and 30 for gas", "delete the last one", "no, it was 15".
+ * "12,50 en el súper y 30 de gasolina", "cobré 1.800 de nómina", "borra el último", "no, eran 15",
+ * "12.50 at the supermarket and 30 for gas", "got paid 1,800", "delete the last one", "no, it was 15".
  * Rule-based on purpose: free, instant and predictable, with no AI involved.
  * Works on text from Voice Flow (numbers already as digits) and on spoken numbers in words.
  * Both vocabularies are always active; `lang` only decides how "1,200" / "1.200" are read
@@ -11,9 +11,13 @@ import { addDays, daysInMonth, normalize, weekday } from "./text";
 
 export type Lang = "es" | "en";
 
-export type CategoryLike = { id: number; name: string; keywords: string[] };
+export type Kind = "expense" | "income";
+
+/** `kind` missing means expense. */
+export type CategoryLike = { id: number; name: string; keywords: string[]; kind?: Kind };
 
 export type ParsedExpense = {
+  kind: Kind;
   amount: number; // euros, 2 decimals
   categoryId: number | null; // null: unknown, the app asks
   concept: string;
@@ -25,6 +29,7 @@ export type Target = {
   categoryId: number | null;
   text: string | null; // words to find in the concept ("zara")
   date: string | null;
+  kind: Kind | null; // "el último ingreso" / "the last expense"; null: either
 };
 
 export type Change = { amount?: number; categoryId?: number; date?: string };
@@ -327,6 +332,9 @@ const FILLER = new Set([
   "compre", "comprado", "apunta", "apuntame", "anade", "anademe", "pon", "ponme", "mete", "registra", "otro", "otros",
   "otra", "otras", "vale", "ok", "pues", "eh", "bueno", "sobre", "aproximadamente", "unos", "unas",
   "i", "i've", "ive", "spent", "paid", "bought", "have", "got", "just", "add", "log", "put", "another", "about", "around", "some",
+  "cobre", "cobrado", "cobrar", "cobramos", "ingrese", "ingresado", "ingresaron", "gane", "ganado", "ganamos", "recibi",
+  "recibido", "recibimos", "pagaron", "pagan", "devuelto", "devolvieron", "dado", "dieron", "transferido", "regalado", "regalaron",
+  "earned", "received", "was", "been", "get", "getting", "refunded",
 ]);
 const STOP = new Set([
   "de", "del", "en", "el", "la", "los", "las", "al", "a", "un", "una", "por", "para", "con", "que", "y", "e", "lo",
@@ -345,6 +353,34 @@ function conceptOf(toks: Tok[]): string {
   const text = kept.map((x) => x.raw).join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+// ---------- expense or income ----------
+
+/** Words that make what follows income: "cobré", "me han pagado", "got paid", "salary"… */
+const INCOME_WORDS = new Set([
+  "cobre", "cobrado", "cobrar", "cobro", "cobramos", "ingrese", "ingresado", "ingreso", "ingresos", "gane", "ganado",
+  "ganamos", "recibi", "recibido", "recibimos", "vendi", "vendido", "nomina", "sueldo", "salario", "devolucion", "reembolso",
+  "earned", "earn", "received", "receive", "sold", "income", "salary", "paycheck", "wages", "refund", "refunded",
+]);
+/** Income only after "me" ("me han pagado", "me devolvieron") or "got"/"was" ("got paid"). */
+const TO_ME = new Set(["pagado", "pagaron", "pago", "pagan", "devuelto", "devolvieron", "dado", "dieron", "regalado", "regalaron", "ingresado", "ingresaron", "transferido"]);
+const GOT = new Set(["got", "get", "was", "been", "getting"]);
+/** Words that make what follows an expense again: "y me gasté 50…". */
+const EXPENSE_WORDS = new Set(["gaste", "gastado", "gastao", "pague", "pagado", "compre", "comprado", "spent", "spend", "paid", "bought"]);
+
+function kindOf(t: Tok[], idx: number[]): Kind | null {
+  for (const k of idx) {
+    const w = t[k].norm;
+    const before = [t[k - 1]?.norm, t[k - 2]?.norm];
+    if (INCOME_WORDS.has(w)) return "income";
+    if (TO_ME.has(w) && before.includes("me")) return "income";
+    if ((w === "paid" || w === "refunded") && before.some((b) => b !== undefined && GOT.has(b))) return "income";
+    if (EXPENSE_WORDS.has(w)) return "expense";
+  }
+  return null;
+}
+
+const ofKind = (cats: CategoryLike[], kind: Kind) => cats.filter((c) => (c.kind ?? "expense") === kind);
 
 const hasDescription = (t: Tok[], idx: number[]) => words(t, idx).some((x) => !FILLER.has(x.norm) && !STOP.has(x.norm));
 
@@ -395,15 +431,23 @@ function parseExpenses(t: Tok[], cats: CategoryLike[], today: string): ParsedExp
     });
   }
 
-  // 4. Each piece becomes an expense. A date said once carries on to the following expenses.
+  // 4. Each piece becomes a record. A date said once carries on to the following ones, and so does
+  //    income ("cobré 1.800 de nómina y 200 de extras") until an expense word comes back.
   let carried = today;
+  let kind: Kind = "expense";
   return pieces.map(({ idx, amount }) => {
     const date = dates.find((d) => idx.includes(d.start))?.date;
     if (date) carried = date;
     const desc = words(t, idx);
-    const categoryId = matchCategory(desc.map((x) => x.norm).join(" "), cats);
-    const concept = conceptOf(desc) || cats.find((c) => c.id === categoryId)?.name || "";
-    return { amount: amount.value, categoryId, concept, date: date ?? carried };
+    const said = desc.map((x) => x.norm).join(" ");
+    const cue = kindOf(t, idx);
+    if (cue) kind = cue;
+    // Carried income stops at a clear expense type: "cobré 1.800 y 50 en el súper".
+    else if (kind === "income" && matchCategory(said, ofKind(cats, "income")) === null && matchCategory(said, ofKind(cats, "expense")) !== null) kind = "expense";
+    const own = ofKind(cats, kind);
+    const categoryId = matchCategory(said, own);
+    const concept = conceptOf(desc) || own.find((c) => c.id === categoryId)?.name || "";
+    return { kind, amount: amount.value, categoryId, concept, date: date ?? carried };
   });
 }
 
@@ -424,7 +468,12 @@ const LAST_WORDS = new Set(["ultimos", "ultimas", "last"]);
 const TARGET_WORDS = new Set([
   "ultimo", "ultima", "ultimos", "ultimas", "gasto", "gastos", "anterior", "eso", "esto", "fecha", "importe", "cantidad", "tipo", "categoria", "precio",
   "last", "one", "ones", "expense", "expenses", "previous", "that", "this", "entry", "item", "amount", "date", "type", "category", "price",
+  "ingreso", "ingresos", "income", "incomes", "payment",
 ]);
+const TARGET_KIND: Record<string, Kind> = {
+  gasto: "expense", gastos: "expense", expense: "expense", expenses: "expense",
+  ingreso: "income", ingresos: "income", income: "income", incomes: "income",
+};
 
 function parseTarget(t: Tok[], cats: CategoryLike[], today: string): Target {
   let count = 1;
@@ -437,10 +486,11 @@ function parseTarget(t: Tok[], cats: CategoryLike[], today: string): Target {
     }
   });
   const date = findDates(t, today)[0]?.date ?? null;
+  const kind = t.map((x) => TARGET_KIND[x.norm]).find(Boolean) ?? null;
   const rest = t.filter((x) => !x.used && !PUNCT.test(x.norm) && !TARGET_WORDS.has(x.norm) && !STOP.has(x.norm) && !FILLER.has(x.norm));
   const categoryId = matchCategory(rest.map((x) => x.norm).join(" "), cats);
   const text = categoryId === null && rest.length ? rest.map((x) => x.norm).join(" ") : null;
-  return { count, categoryId, text, date };
+  return { count, categoryId, text, date, kind };
 }
 
 function parseChange(t: Tok[], cats: CategoryLike[], today: string): Change {
@@ -454,7 +504,7 @@ function parseChange(t: Tok[], cats: CategoryLike[], today: string): Change {
   return change;
 }
 
-const LAST: Target = { count: 1, categoryId: null, text: null, date: null };
+const LAST: Target = { count: 1, categoryId: null, text: null, date: null, kind: null };
 
 const REASONS = {
   es: { empty: "No he oído nada.", change: "No he entendido qué quieres cambiar.", amount: (s: string) => `No he encontrado ninguna cantidad en «${s}».` },

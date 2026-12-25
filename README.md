@@ -1,8 +1,8 @@
 # Dashboard: voice expense tracker
 
-Say what you spent and it is recorded: *"12.50 at the supermarket and 30 for gas"* becomes two expenses, each with its type, and a monthly pie chart shows where the money goes. Built to be the opposite of tedious: no forms to fill, nothing to confirm, and everything can be undone.
+Say what you spent or earned and it is recorded: *"12.50 at the supermarket and 30 for gas"* becomes two expenses, each with its type; *"got paid 1,800"* is income. The month's balance sits on top, and a pie chart shows where the money goes. Built to be the opposite of tedious: no forms to fill, nothing to confirm, and everything can be undone.
 
-![Dashboard with a month of sample expenses](docs/screenshot.png)
+![Dashboard with a month of sample income and expenses](docs/screenshot.png)
 
 Available in English and Spanish: switch with the **ES · EN** button, and speak either language.
 
@@ -10,13 +10,14 @@ Available in English and Spanish: switch with the **ES · EN** button, and speak
 
 - **Speak or type**: works with [Voice Flow](https://github.com/AkaAlexander/Voice-Flow) (double Shift: the dictation is pasted and processed at once), with the browser microphone, or with the keyboard.
 - **Several expenses per sentence**: *"10 for gas, 5 for coffee and 8 at the movies"*.
+- **Income and balance**: *"got paid 1,800"*, *"earned 200 from a side job"*, *"cobré 1.800 de nómina"*. Income has its own types (salary, side income, sales, refunds, gifts…) and the month shows income, spending and the balance. Mixed sentences work too: *"got paid 1,800 and spent 40 on gas"*.
 - **Natural amounts and dates**: *"12.50"*, *"twelve fifty"*, *"twenty bucks"*, *"twelve and a half"*, *"yesterday"*, *"last Monday"*, *"on the 3rd"*, *"November 28"*.
 - **Edit by voice**: *"delete the last one"*, *"change the gas one from yesterday to 40"*, *"no, it was 15"*, *"no, it was clothes"*.
 - **Learns your words**: when it does not know a type (*"15 at Cortefiel"*) it saves the expense, asks once (by voice or with a tap) and remembers the answer.
 - **Undo everything**: every action shows a toast with *Undo*.
 - **English and Spanish**: the whole interface, dates and number formats switch language; the voice commands work in both (*"12,50 en el súper y 30 de gasolina"*, *"borra el último"*, *"no, eran 15"*).
-- **Month at a glance**: total, daily average, top types, a bar split by type and a pie chart.
-- **Manual entry** with type chips, and any expense can be edited from the list.
+- **Month at a glance**: balance, income, spending, daily average, top types, a bar split by type and a pie chart of spending.
+- **Manual entry** with an expense/income switch and type chips, and any entry can be edited from the list.
 - **Editable types**: name, color and keywords.
 - **Free and local**: no paid APIs and no AI; the data stays on your PC.
 

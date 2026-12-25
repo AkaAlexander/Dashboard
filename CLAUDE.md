@@ -1,6 +1,6 @@
 # Dashboard: voice expense tracker
 
-Personal expense tracker: you say an expense ("12.50 at the supermarket and 30 for gas", or in Spanish "12,50 en el súper y 30 de gasolina") and it becomes records by type, shown in a monthly pie chart. The idea, scope and decisions live in [docs/SPEC.md](docs/SPEC.md): read it before changing behaviour, and update it when a decision changes.
+Personal expense tracker: you say an expense ("12.50 at the supermarket and 30 for gas", or in Spanish "12,50 en el súper y 30 de gasolina") or an income ("got paid 1,800", "cobré 1.800 de nómina") and it becomes records by type, shown with the month's balance and a pie chart of spending. The idea, scope and decisions live in [docs/SPEC.md](docs/SPEC.md): read it before changing behaviour, and update it when a decision changes.
 
 ## Commands
 
@@ -14,7 +14,8 @@ Personal expense tracker: you say an expense ("12.50 at the supermarket and 30 f
 - `src/lib/i18n.ts`: every interface text, in `es` and `en`. The language lives in the `lang` cookie (`getLang()` on the server, `LangSwitch` on the client, `?lang=en` in any page URL). Never hard-code UI text in a component.
 - `src/lib/categories.ts`: built-in types are stored with Spanish names; `categoryName()` translates them and `withLanguageKeywords()` adds their English keywords (dropping Spanish ones that clash, like "gas").
 - `src/lib/say.ts`: runs a parsed command against the database and returns what the client needs to undo it.
-- `src/lib/db.ts`: libSQL (`file:data/dashboard.db`; a Turso URL works the same). Tables `categories` (keywords as JSON) and `expenses` (amounts in **cents**, dates as `YYYY-MM-DD` local strings).
+- `src/lib/db.ts`: libSQL (`file:data/dashboard.db`; a Turso URL works the same). Tables `categories` (keywords as JSON) and `expenses` (amounts in **cents**, dates as `YYYY-MM-DD` local strings). Both have `kind` (`expense` | `income`): the `expenses` table holds income too, and a record always takes its category's kind. Schema changes go in `migrate()` as a new `PRAGMA user_version` step, never by editing the old ones: the real database must upgrade in place.
+- Income in the parser (`kindOf`): only explicit words make a sentence income ("cobré", "me han pagado", "nómina", "got paid", "salary"); income type keywords alone do not ("30 en un regalo" stays an expense).
 - `src/components/VoiceBox.tsx`: input that keeps the focus. Voice Flow (Handy, `paste_method = ctrl_v`) pastes the dictation there and it is processed at once (`inputType === "insertFromPaste"`). The browser microphone (Web Speech) is the fallback for the phone.
 - Unknown types are saved with `category_id = NULL`; the app asks, and the answer is learned as a keyword (`learnKeyword`).
 - `src/middleware.ts`: Host and Origin checks for the API (DNS rebinding, CSRF).

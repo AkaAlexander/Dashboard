@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Cents, DateStr, handle, idOf, notFound } from "@/lib/api";
+import { KINDS } from "@/lib/categories";
 import { deleteExpenses, getExpense, learnKeyword, updateExpense } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -11,6 +12,8 @@ const Patch = z.object({
   categoryId: z.number().int().positive().nullable().optional(),
   concept: z.string().trim().max(200).optional(),
   date: DateStr.optional(),
+  /** Only matters without a category: with one, the record takes the category's kind. */
+  kind: z.enum(KINDS).optional(),
   /** Remember the concept as a keyword of the chosen category. */
   learn: z.boolean().optional(),
 });

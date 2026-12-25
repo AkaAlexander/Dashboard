@@ -2,12 +2,14 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
-import { DEFAULT_CATEGORIES } from "./categories";
+import { DEFAULT_CATEGORIES, DEFAULT_INCOME, type Kind } from "./categories";
 import { normalize } from "./text";
 
-export type Category = { id: number; name: string; color: string; keywords: string[]; position: number };
+export type Category = { id: number; name: string; color: string; keywords: string[]; position: number; kind: Kind };
+/** A record of money going out (kind "expense") or coming in (kind "income"). The table keeps its first name. */
 export type Expense = {
   id: number;
+  kind: Kind;
   amountCents: number;
   categoryId: number | null;
   concept: string;
@@ -23,7 +25,8 @@ const SCHEMA = [
      name TEXT NOT NULL UNIQUE,
      color TEXT NOT NULL,
      keywords TEXT NOT NULL DEFAULT '[]',
-     position INTEGER NOT NULL DEFAULT 0
+     position INTEGER NOT NULL DEFAULT 0,
+     kind TEXT NOT NULL DEFAULT 'expense'
    )`,
   // AUTOINCREMENT: ids are never reused, so a late "Deshacer" cannot touch a newer expense.
   `CREATE TABLE IF NOT EXISTS expenses (
@@ -33,6 +36,7 @@ const SCHEMA = [
      concept TEXT NOT NULL DEFAULT '',
      said TEXT,
      date TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'expense',
      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
    )`,
   `CREATE INDEX IF NOT EXISTS expenses_date ON expenses(date)`,
@@ -47,22 +51,37 @@ export function db(): Promise<Client> {
     if (url.startsWith("file:")) fs.mkdirSync(path.dirname(path.resolve(url.slice(5))), { recursive: true });
     const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
     await client.batch(SCHEMA, "write");
-    const { rows } = await client.execute("SELECT COUNT(*) AS n FROM categories");
-    if (Number(rows[0].n) === 0) {
-      await client.batch(
-        DEFAULT_CATEGORIES.map((c, i) => ({
-          sql: "INSERT INTO categories (name, color, keywords, position) VALUES (?, ?, ?, ?)",
-          args: [c.name, c.color, JSON.stringify(c.keywords), i],
-        })),
-        "write",
-      );
-    }
+    await migrate(client);
     return client;
   })().catch((e) => {
     ready = null;
     throw e;
   });
   return ready;
+}
+
+const seed = (list: typeof DEFAULT_CATEGORIES, kind: Kind, from: number) =>
+  list.map((c, i) => ({
+    sql: "INSERT OR IGNORE INTO categories (name, color, keywords, position, kind) VALUES (?, ?, ?, ?, ?)",
+    args: [c.name, c.color, JSON.stringify(c.keywords), from + i, kind],
+  }));
+
+/** Brings any database up to date. `PRAGMA user_version` records the steps already done. */
+async function migrate(client: Client) {
+  const version = Number((await client.execute("PRAGMA user_version")).rows[0].user_version);
+  if (version >= 1) return;
+  const has = async (table: string) =>
+    (await client.execute(`PRAGMA table_info(${table})`)).rows.some((r) => r.name === "kind");
+  const steps: { sql: string; args?: (string | number)[] }[] = [];
+  // Step 1: income. Databases made before it get the kind columns and the income types.
+  for (const table of ["categories", "expenses"]) {
+    if (!(await has(table))) steps.push({ sql: `ALTER TABLE ${table} ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'` });
+  }
+  const { rows } = await client.execute("SELECT COUNT(*) AS n FROM categories");
+  if (Number(rows[0].n) === 0) steps.push(...seed(DEFAULT_CATEGORIES, "expense", 0));
+  steps.push(...seed(DEFAULT_INCOME, "income", 100));
+  steps.push({ sql: "PRAGMA user_version = 1" });
+  await client.batch(steps, "write");
 }
 
 type Row = Record<string, unknown>;
@@ -73,10 +92,12 @@ const toCategory = (r: Row): Category => ({
   color: String(r.color),
   keywords: JSON.parse(String(r.keywords)) as string[],
   position: Number(r.position),
+  kind: r.kind === "income" ? "income" : "expense",
 });
 
 const toExpense = (r: Row): Expense => ({
   id: Number(r.id),
+  kind: r.kind === "income" ? "income" : "expense",
   amountCents: Number(r.amount_cents),
   categoryId: r.category_id === null ? null : Number(r.category_id),
   concept: String(r.concept),
@@ -92,12 +113,12 @@ export async function listCategories(): Promise<Category[]> {
   return rows.map(toCategory);
 }
 
-export async function createCategory(c: { name: string; color: string; keywords: string[] }): Promise<Category> {
+export async function createCategory(c: { name: string; color: string; keywords: string[]; kind: Kind }): Promise<Category> {
   const client = await db();
   const { rows } = await client.execute({
-    sql: `INSERT INTO categories (name, color, keywords, position)
-          VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories)) RETURNING *`,
-    args: [c.name, c.color, JSON.stringify(cleanKeywords(c.keywords))],
+    sql: `INSERT INTO categories (name, color, keywords, position, kind)
+          VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?) RETURNING *`,
+    args: [c.name, c.color, JSON.stringify(cleanKeywords(c.keywords)), c.kind],
   });
   return toCategory(rows[0]);
 }
@@ -122,11 +143,13 @@ export async function deleteCategory(id: number): Promise<void> {
   );
 }
 
-/** Remembers a word for a category ("cortefiel" → Ropa), removing it from any other. */
+/** Remembers a word for a category ("cortefiel" → Ropa), removing it from any other of the same kind. */
 export async function learnKeyword(categoryId: number, word: string): Promise<string | null> {
   const kw = normalize(word).replace(/\s+/g, " ");
   if (kw.length < 2) return null;
-  const cats = await listCategories();
+  const all = await listCategories();
+  const kind = all.find((c) => c.id === categoryId)?.kind;
+  const cats = all.filter((c) => c.kind === kind);
   const client = await db();
   const writes = cats
     .filter((c) => c.id === categoryId || c.keywords.map(normalize).includes(kw))
@@ -167,22 +190,27 @@ export async function createExpenses(items: NewExpense[]): Promise<Expense[]> {
   if (!items.length) return [];
   const results = await (await db()).batch(
     items.map((e) => ({
-      sql: `INSERT INTO expenses (amount_cents, category_id, concept, said, date, created_at)
-            VALUES (?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) RETURNING *`,
-      args: [e.amountCents, e.categoryId, e.concept, e.said, e.date, e.createdAt ?? null],
+      sql: `INSERT INTO expenses (kind, amount_cents, category_id, concept, said, date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) RETURNING *`,
+      args: [e.kind, e.amountCents, e.categoryId, e.concept, e.said, e.date, e.createdAt ?? null],
     })),
     "write",
   );
   return results.map((r) => toExpense(r.rows[0]));
 }
 
-export async function updateExpense(id: number, e: Partial<Pick<Expense, "amountCents" | "categoryId" | "concept" | "date">>): Promise<Expense | null> {
+/** A record always has the kind of its category: choosing an income type makes it income. */
+export async function updateExpense(id: number, e: Partial<Pick<Expense, "amountCents" | "categoryId" | "concept" | "date" | "kind">>): Promise<Expense | null> {
   const current = await getExpense(id);
   if (!current) return null;
   const next = { ...current, ...e };
+  if (next.categoryId !== null) {
+    const { rows } = await (await db()).execute({ sql: "SELECT kind FROM categories WHERE id = ?", args: [next.categoryId] });
+    if (rows[0]) next.kind = rows[0].kind === "income" ? "income" : "expense";
+  }
   const { rows } = await (await db()).execute({
-    sql: "UPDATE expenses SET amount_cents = ?, category_id = ?, concept = ?, date = ? WHERE id = ? RETURNING *",
-    args: [next.amountCents, next.categoryId, next.concept, next.date, id],
+    sql: "UPDATE expenses SET amount_cents = ?, category_id = ?, concept = ?, date = ?, kind = ? WHERE id = ? RETURNING *",
+    args: [next.amountCents, next.categoryId, next.concept, next.date, next.kind, id],
   });
   return rows[0] ? toExpense(rows[0]) : null;
 }
@@ -194,10 +222,14 @@ export async function deleteExpenses(ids: number[]): Promise<Expense[]> {
   return rows.map(toExpense);
 }
 
-/** The newest expenses that match what was said ("el de gasolina de ayer"). */
-export async function findTargets(t: { count: number; categoryId: number | null; text: string | null; date: string | null }): Promise<Expense[]> {
+/** The newest records that match what was said ("el de gasolina de ayer", "el último ingreso"). */
+export async function findTargets(t: { count: number; categoryId: number | null; text: string | null; date: string | null; kind?: Kind | null }): Promise<Expense[]> {
   const where: string[] = [];
   const args: (string | number)[] = [];
+  if (t.kind) {
+    where.push("kind = ?");
+    args.push(t.kind);
+  }
   if (t.categoryId !== null) {
     where.push("category_id = ?");
     args.push(t.categoryId);

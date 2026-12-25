@@ -17,7 +17,7 @@ type Props = {
   onError: (message: string) => void;
 };
 
-/** The month's expenses by day. Tap one to edit it, for when the voice gets something wrong. */
+/** The month's expenses and income by day. Tap one to edit it, for when the voice gets something wrong. */
 export function ExpenseList({ lang, expenses, categories, today, onDeleted, onChanged, onError }: Props) {
   const t = dict(lang);
   const noType = { name: UNCATEGORIZED_NAME[lang], color: UNCATEGORIZED.color };
@@ -31,11 +31,16 @@ export function ExpenseList({ lang, expenses, categories, today, onDeleted, onCh
     <div className="-mr-2 space-y-5 pr-2 lg:max-h-[620px] lg:overflow-y-auto">
       {days.map((day) => {
         const items = expenses.filter((e) => e.date === day);
+        const sum = (kind: Expense["kind"]) => items.filter((e) => e.kind === kind).reduce((s, e) => s + e.amountCents, 0);
+        const [spent, earned] = [sum("expense"), sum("income")];
         return (
           <section key={day}>
-            <h3 className="mb-1 flex justify-between px-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            <h3 className="mb-1 flex justify-between gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted">
               <span>{dayLabel(day, today, lang)}</span>
-              <span className="tabular">{money(items.reduce((s, e) => s + e.amountCents, 0), lang)}</span>
+              <span className="tabular space-x-2">
+                {earned > 0 && <span className="text-gain">+{money(earned, lang)}</span>}
+                {spent > 0 && <span>{money(spent, lang)}</span>}
+              </span>
             </h3>
             <ul className="divide-y divide-line">
               {items.map((e) => {
@@ -60,7 +65,10 @@ export function ExpenseList({ lang, expenses, categories, today, onDeleted, onCh
                       <span className="block truncate font-medium">{e.concept || look.name}</span>
                       <span className="block text-xs text-muted">{look.name}</span>
                     </button>
-                    <span className="tabular font-semibold">{money(e.amountCents, lang)}</span>
+                    <span className={`tabular font-semibold ${e.kind === "income" ? "text-gain" : ""}`}>
+                      {e.kind === "income" && "+"}
+                      {money(e.amountCents, lang)}
+                    </span>
                     <button
                       onClick={async () => {
                         try {
@@ -129,10 +137,17 @@ function EditRow({
         <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} aria-label={t.concept} />
         <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={t.type}>
           <option value="">{UNCATEGORIZED_NAME[lang]}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
+          {/* Choosing a type of the other group turns an expense into income, or back. */}
+          {(["expense", "income"] as const).map((k) => (
+            <optgroup key={k} label={k === "income" ? t.income : t.expense}>
+              {categories
+                .filter((c) => c.kind === k)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
         <input className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={t.date} />

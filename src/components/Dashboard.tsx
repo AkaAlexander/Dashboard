@@ -30,6 +30,9 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   const byId = new Map(categories.map((c) => [c.id, c]));
   const nameOf = (id: number | null) => (id === null ? noType : (byId.get(id)?.name ?? noType));
   const asking = uncategorized[0] ?? null;
+  const askingCats = asking ? categories.filter((c) => c.kind === asking.kind) : [];
+  // An amount as it reads in a message: income carries a "+".
+  const amountOf = (e: Expense) => (e.kind === "income" ? `+${money(e.amountCents)}` : money(e.amountCents));
 
   function show(t: Toast) {
     clearTimeout(timer.current);
@@ -41,7 +44,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   const refresh = () => router.refresh();
   const error = (message: string) => show({ message, tone: "error" });
   const restore = (list: Expense[]) => api("POST", "/api/expenses", { items: list });
-  const describe = (e: Expense) => `${e.concept || nameOf(e.categoryId)} ${money(e.amountCents)}`;
+  const describe = (e: Expense) => `${e.concept || nameOf(e.categoryId)} ${amountOf(e)}`;
 
   function onResult(r: SayResult) {
     switch (r.kind) {
@@ -49,13 +52,10 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
         return error(r.reason);
       case "added": {
         const [first] = r.expenses;
-        const total = r.expenses.reduce((s, e) => s + e.amountCents, 0);
+        const added = first.kind === "income" ? t.toast.addedIncome : t.toast.added;
         show({
           tone: "ok",
-          message:
-            r.expenses.length === 1
-              ? t.toast.added(money(first.amountCents), nameOf(first.categoryId))
-              : t.toast.addedMany(r.expenses.length, money(total)),
+          message: r.expenses.length === 1 ? added(money(first.amountCents), nameOf(first.categoryId)) : t.toast.addedMany(r.expenses.length),
           undo: () => Promise.all(r.expenses.map((e) => api("DELETE", `/api/expenses/${e.id}`))),
         });
         break;
@@ -80,7 +80,12 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
           tone: "ok",
           message: `${r.kind === "answered" ? t.toast.filed : t.toast.changed}: ${after.concept || nameOf(after.categoryId)} · ${parts.join(", ")}${learned}`,
           undo: () =>
-            api("PATCH", `/api/expenses/${before.id}`, { amountCents: before.amountCents, categoryId: before.categoryId, date: before.date }),
+            api("PATCH", `/api/expenses/${before.id}`, {
+              amountCents: before.amountCents,
+              categoryId: before.categoryId,
+              date: before.date,
+              kind: before.kind,
+            }),
         });
         break;
       }
@@ -95,7 +100,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
       show({
         tone: "ok",
         message: `${t.toast.filedIn(nameOf(categoryId))}${learned ? t.toast.learned(learned) : ""}`,
-        undo: () => api("PATCH", `/api/expenses/${asking.id}`, { categoryId: null }),
+        undo: () => api("PATCH", `/api/expenses/${asking.id}`, { categoryId: null, kind: asking.kind }),
       });
       refresh();
     } catch (e) {
@@ -103,9 +108,11 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
     }
   }
 
-  // Month totals by type, biggest first.
+  // The month's spending by type, biggest first. Income is left out of the charts.
+  const spending = expenses.filter((e) => e.kind === "expense");
+  const earned = expenses.filter((e) => e.kind === "income").reduce((sum, e) => sum + e.amountCents, 0);
   const totals = new Map<string, Slice>();
-  for (const e of expenses) {
+  for (const e of spending) {
     const key = String(e.categoryId ?? "none");
     const cat = e.categoryId === null ? null : byId.get(e.categoryId);
     const slice = totals.get(key) ?? { key, name: cat?.name ?? noType, color: cat?.color ?? UNCATEGORIZED.color, cents: 0 };
@@ -115,8 +122,9 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   const slices = [...totals.values()].sort((a, b) => b.cents - a.cents);
 
   const total = slices.reduce((sum, x) => sum + x.cents, 0);
+  const balance = earned - total;
   const daysSoFar = month === today.slice(0, 7) ? Number(today.slice(8)) : new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
-  const perDay = expenses.length ? Math.round(total / Math.max(1, daysSoFar)) : 0;
+  const perDay = spending.length ? Math.round(total / Math.max(1, daysSoFar)) : 0;
 
   return (
     <div className="space-y-5">
@@ -132,10 +140,23 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
 
       <section className="card grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:items-center">
         <div>
-          <p className="text-sm font-medium text-muted">{t.summary.spent}</p>
-          <p className="tabular mt-1 text-5xl font-extrabold tracking-tight sm:text-6xl">{money(total)}</p>
+          <p className="text-sm font-medium text-muted">{t.summary.balance}</p>
+          <p className={`tabular mt-1 text-5xl font-extrabold tracking-tight sm:text-6xl ${balance > 0 ? "text-gain" : balance < 0 ? "text-danger" : ""}`}>
+            {balance > 0 ? "+" : balance < 0 ? "−" : ""}
+            {money(Math.abs(balance))}
+          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-gain-soft/80 px-4 py-2.5">
+              <dt className="text-xs font-medium text-muted">{t.summary.income}</dt>
+              <dd className="tabular text-lg font-bold text-gain">+{money(earned)}</dd>
+            </div>
+            <div className="rounded-2xl border border-white/80 bg-soft px-4 py-2.5">
+              <dt className="text-xs font-medium text-muted">{t.summary.spent}</dt>
+              <dd className="tabular text-lg font-bold">−{money(total)}</dd>
+            </div>
+          </dl>
           <p className="mt-2 text-sm text-muted">
-            {t.summary.count(expenses.length)}
+            {t.summary.count(spending.length)}
             {perDay > 0 && ` · ${t.summary.perDay(money(perDay))}`}
           </p>
         </div>
@@ -160,12 +181,12 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
       {asking && (
         <div className="card !border-accent/60 !bg-accent-soft/80">
           <p className="font-semibold">
-            {t.ask.title(asking.concept || t.ask.thisOne, money(asking.amountCents))}
+            {t.ask.title(asking.concept || (asking.kind === "income" ? t.ask.thisIncome : t.ask.thisOne), amountOf(asking))}
             {uncategorized.length > 1 && <span className="ml-2 text-sm font-normal text-muted">{t.ask.more(uncategorized.length - 1)}</span>}
           </p>
-          <p className="mb-3 text-sm text-muted">{t.ask.hint}</p>
+          <p className="mb-3 text-sm text-muted">{asking.kind === "income" ? t.ask.hintIncome : t.ask.hint}</p>
           <div className="flex flex-wrap gap-1.5">
-            {categories.map((c) => (
+            {askingCats.map((c) => (
               <button key={c.id} onClick={() => answer(c.id)} className="chip">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />
                 {c.name}
@@ -188,10 +209,10 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
             lang={lang}
             categories={categories}
             onError={error}
-            onAdded={(ids, cents, categoryId) => {
+            onAdded={(ids, cents, categoryId, kind) => {
               show({
                 tone: "ok",
-                message: t.toast.added(money(cents), nameOf(categoryId)),
+                message: (kind === "income" ? t.toast.addedIncome : t.toast.added)(money(cents), nameOf(categoryId)),
                 undo: () => Promise.all(ids.map((x) => api("DELETE", `/api/expenses/${x}`))),
               });
               refresh();
@@ -202,9 +223,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
         <section className="card">
           <h2 className="mb-3 flex items-baseline justify-between text-xl font-bold tracking-tight">
             <span>{t.list.title}</span>
-            <span className="tabular text-sm font-medium text-muted">
-              {expenses.length} · {money(total)}
-            </span>
+            <span className="tabular text-sm font-medium text-muted">{expenses.length}</span>
           </h2>
           <ExpenseList
             lang={lang}

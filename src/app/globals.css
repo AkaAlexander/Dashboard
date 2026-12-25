@@ -13,6 +13,8 @@
   --accent-ink: #4a2914;
   --accent-soft: #fde9da;
   --danger: #e5484d;
+  --gain: #1a8a5a; /* income and a positive balance */
+  --gain-soft: #e3f4ea;
 }
 
 @theme inline {
@@ -27,6 +29,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
   --font-sans: var(--font-urbanist);
 }
 
