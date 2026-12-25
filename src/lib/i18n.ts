@@ -8,7 +8,7 @@ export type Theme = "light" | "dark";
 export const isLang = (v: unknown): v is Lang => v === "es" || v === "en";
 
 const es = {
-  nav: { finances: "Finanzas", overview: "Resumen", overviewHint: "Balance, movimientos y gráfico del mes", tasks: "Tareas", types: "Tipos de gasto e ingreso", typesHint: "Nombres, colores y palabras clave", language: "Idioma", dark: "Modo oscuro", light: "Modo claro" },
+  nav: { finances: "Finanzas", overview: "Resumen", overviewHint: "Balance, movimientos y gráfico del mes", tasks: "Tareas", types: "Tipos de gasto e ingreso", typesHint: "Nombres, colores y palabras clave", language: "Idioma", dark: "Modo oscuro", light: "Modo claro", fullscreen: "Pantalla completa", exitFullscreen: "Salir de pantalla completa" },
   month: { prev: "Mes anterior", next: "Mes siguiente" },
   summary: {
     balance: "Balance del mes",
@@ -197,7 +197,7 @@ const es = {
 export type Dict = typeof es;
 
 const en: Dict = {
-  nav: { finances: "Finances", overview: "Overview", overviewHint: "The month's balance, transactions and chart", tasks: "Tasks", types: "Expense and income types", typesHint: "Names, colors and keywords", language: "Language", dark: "Dark mode", light: "Light mode" },
+  nav: { finances: "Finances", overview: "Overview", overviewHint: "The month's balance, transactions and chart", tasks: "Tasks", types: "Expense and income types", typesHint: "Names, colors and keywords", language: "Language", dark: "Dark mode", light: "Light mode", fullscreen: "Full screen", exitFullscreen: "Exit full screen" },
   month: { prev: "Previous month", next: "Next month" },
   summary: {
     balance: "Balance this month",

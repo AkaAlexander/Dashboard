@@ -94,9 +94,11 @@ function useFullscreen(onLeft: () => void) {
       })
       .catch(() => {});
   }, []);
+  // Only leaves a full screen the focus mode entered: if the whole Dashboard was already full screen, it stays.
   const exit = useCallback(() => {
+    const mine = went.current;
     went.current = false;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (mine && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, []);
   return { enter, exit };
 }
@@ -491,25 +493,13 @@ function PomodoroPanel({ lang, p, pending }: { lang: Lang; p: Pomodoro; pending:
       <TaskSelect lang={lang} id="pomodoro-task" value={state.taskId} pending={pending} onChange={p.setTask} />
 
       {p.resting ? (
-        <button className="btn btn-primary w-full !py-3 text-base" onClick={() => p.start()}>
-          <PlayIcon /> {t.start}
-        </button>
+        <IconButton big label={t.start} onClick={() => p.start()} icon={<PlayIcon className="h-6 w-6" />} />
       ) : (
-        <div className="space-y-2">
-          <button className="btn btn-primary w-full !py-3 text-base" onClick={() => p.enter()}>
-            {t.back}
-          </button>
-          <div className="grid grid-cols-3 gap-2">
-            <button className="btn btn-ghost" onClick={p.toggle}>
-              {state.running ? t.pause : t.resume}
-            </button>
-            <button className="btn btn-ghost" onClick={p.skip}>
-              {t.skip}
-            </button>
-            <button className="btn btn-ghost" onClick={p.stop}>
-              {t.stop}
-            </button>
-          </div>
+        <div className="grid grid-cols-4 gap-2">
+          <IconButton big label={t.back} onClick={() => p.enter()} icon={<FocusIcon />} />
+          <IconButton label={state.running ? t.pause : t.resume} onClick={p.toggle} icon={state.running ? <PauseIcon /> : <PlayIcon className="h-6 w-6" />} swap={state.running} />
+          <IconButton label={t.skip} onClick={p.skip} icon={<SkipIcon />} />
+          <IconButton label={t.stop} onClick={p.stop} icon={<StopIcon />} />
         </div>
       )}
     </>
@@ -531,22 +521,12 @@ function StopwatchPanel({ lang, s, pending, tasks, onDone }: { lang: Lang; s: St
       <TaskSelect lang={lang} id="stopwatch-task" value={state.taskId} pending={pending} onChange={s.setTask} />
 
       {s.resting ? (
-        <button className="btn btn-primary w-full !py-3 text-base" onClick={() => s.start()}>
-          <PlayIcon /> {t.stopwatch.start}
-        </button>
+        <IconButton big label={t.stopwatch.start} onClick={() => s.start()} icon={<PlayIcon className="h-6 w-6" />} />
       ) : (
-        <div className="space-y-2">
-          <button className="btn btn-primary w-full !py-3 text-base" onClick={() => s.enter()}>
-            {t.pomodoro.back}
-          </button>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-ghost" onClick={s.toggle}>
-              {state.running ? t.pomodoro.pause : t.pomodoro.resume}
-            </button>
-            <button className="btn btn-ghost" onClick={s.finish}>
-              {t.stopwatch.finish}
-            </button>
-          </div>
+        <div className="grid grid-cols-3 gap-2">
+          <IconButton big label={t.pomodoro.back} onClick={() => s.enter()} icon={<FocusIcon />} />
+          <IconButton label={state.running ? t.pomodoro.pause : t.pomodoro.resume} onClick={s.toggle} icon={state.running ? <PauseIcon /> : <PlayIcon className="h-6 w-6" />} swap={state.running} />
+          <IconButton label={t.stopwatch.finish} onClick={s.finish} icon={<FlagIcon />} />
         </div>
       )}
     </>
@@ -652,7 +632,7 @@ type ScreenProps = {
   running: boolean;
   subtitle: string | null;
   dots?: { done: number; total: number };
-  controls: { label: string; on: () => void }[];
+  controls: { label: string; icon: React.ReactNode; on: () => void }[];
   keys: string;
   onToggle: () => void;
   onLeave: () => void;
@@ -759,10 +739,18 @@ function FocusScreen({ lang, label, color, time, progress, smooth, running, subt
       </div>
 
       <div className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 pb-8 transition-opacity duration-500 ${awake && !prompt ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <div className="flex gap-2">
-          {controls.map((b) => (
-            <button key={b.label} onClick={b.on} className="rounded-full border border-[rgba(255,255,255,0.15)] px-4 py-2 text-sm font-semibold text-[#f2eeeb]/80 transition hover:bg-[rgba(255,255,255,0.1)] active:scale-95">
-              {b.label}
+        <div className="flex gap-3">
+          {controls.map((b, i) => (
+            <button
+              key={i}
+              onClick={b.on}
+              aria-label={b.label}
+              title={b.label}
+              className="grid h-14 w-20 place-items-center rounded-full border-2 border-[rgba(244,164,112,0.4)] bg-[rgba(244,164,112,0.08)] text-[#f4a470] transition hover:bg-[rgba(244,164,112,0.18)] hover:text-[#f8b98d] active:scale-90"
+            >
+              <span key={b.label} className="anim-pop grid place-items-center [&_svg]:h-7 [&_svg]:w-7">
+                {b.icon}
+              </span>
             </button>
           ))}
         </div>
@@ -793,10 +781,10 @@ export function PomodoroFocus({ lang, pomodoro: p, task, askTask, leaving, onFin
       onToggle={p.toggle}
       onLeave={p.leave}
       controls={[
-        { label: state.running ? t.pause : t.resume, on: p.toggle },
-        { label: t.skip, on: p.skip },
-        { label: t.stop, on: p.stop },
-        { label: t.exit, on: p.leave },
+        { label: state.running ? t.pause : t.resume, icon: state.running ? <PauseIcon /> : <PlayIcon className="h-6 w-6" />, on: p.toggle },
+        { label: t.skip, icon: <SkipIcon />, on: p.skip },
+        { label: t.stop, icon: <StopIcon />, on: p.stop },
+        { label: t.exit, icon: <ExitIcon />, on: p.leave },
       ]}
       prompt={
         asking ? (
@@ -844,9 +832,9 @@ export function StopwatchFocus({ lang, stopwatch: s, tasks, leaving, onDone }: {
       onToggle={result ? () => {} : s.toggle}
       onLeave={result ? s.close : s.leave}
       controls={[
-        { label: state.running ? t.pomodoro.pause : t.pomodoro.resume, on: s.toggle },
-        { label: t.stopwatch.finish, on: s.finish },
-        { label: t.pomodoro.exit, on: s.leave },
+        { label: state.running ? t.pomodoro.pause : t.pomodoro.resume, icon: state.running ? <PauseIcon /> : <PlayIcon className="h-6 w-6" />, on: s.toggle },
+        { label: t.stopwatch.finish, icon: <FlagIcon />, on: s.finish },
+        { label: t.pomodoro.exit, icon: <ExitIcon />, on: s.leave },
       ]}
       prompt={result ? <Result lang={lang} s={s} tasks={tasks} onDone={onDone} dark /> : undefined}
     />
@@ -854,6 +842,90 @@ export function StopwatchFocus({ lang, stopwatch: s, tasks, leaving, onDone }: {
 }
 
 // ---------- icons ----------
+
+/**
+ * An orange pill with only an icon, as wide as its place (the row fills the width of the task box above). The word
+ * stays as its tooltip and for screen readers. `big` is the main action (filled), the rest are outlined. `swap`
+ * re-mounts the icon when it changes (pause ↔ play), so it pops in.
+ */
+function IconButton({ label, icon, onClick, big, swap }: { label: string; icon: React.ReactNode; onClick: () => void; big?: boolean; swap?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`grid h-[52px] w-full place-items-center rounded-full transition active:scale-[0.94] ${
+        big
+          ? "bg-accent text-accent-ink shadow-[0_12px_30px_-12px_rgba(230,120,60,0.7)] hover:bg-accent-strong hover:text-[#fff]"
+          : "border-2 border-accent-strong/55 bg-accent-soft/40 text-[#e2733a] hover:border-accent-strong hover:bg-accent-soft"
+      }`}
+    >
+      <span key={swap === undefined ? undefined : String(swap)} className="anim-pop grid place-items-center">
+        {icon}
+      </span>
+    </button>
+  );
+}
+
+// Chunky, soft icons: filled shapes with a thick round stroke of the same colour, so every corner is rounded.
+const soft = { fill: "currentColor", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
+      <rect x="5.5" y="4.5" width="4.6" height="15" rx="2.3" fill="currentColor" />
+      <rect x="13.9" y="4.5" width="4.6" height="15" rx="2.3" fill="currentColor" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
+      <rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function SkipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
+      <path d="M5.5 6.6v10.8a1.2 1.2 0 0 0 1.9 1L14.6 13a1.2 1.2 0 0 0 0-2L7.4 5.6a1.2 1.2 0 0 0-1.9 1z" {...soft} />
+      <rect x="16.4" y="5" width="3.6" height="14" rx="1.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Finish the stopwatch: a finish flag. */
+function FlagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
+      <path d="M6 20.5V4.5" {...line} />
+      <path d="M6.5 4.8h10.2a.9.9 0 0 1 .75 1.4L15.6 9l1.85 2.8a.9.9 0 0 1-.75 1.4H6.5z" {...soft} />
+    </svg>
+  );
+}
+
+/** Leave the focus screen: a door with an arrow out. */
+function ExitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" {...line} aria-hidden>
+      <path d="M13 4.5H7.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H13" />
+      <path d="M11 12h9M16.8 8.6 20.2 12l-3.4 3.4" />
+    </svg>
+  );
+}
+
+/** Back to the focus screen: soft corners opening out, around a dot. */
+function FocusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" {...line} aria-hidden>
+      <path d="M4.5 9V7a2.5 2.5 0 0 1 2.5-2.5h2M15 4.5h2A2.5 2.5 0 0 1 19.5 7v2M4.5 15v2A2.5 2.5 0 0 0 7 19.5h2M15 19.5h2a2.5 2.5 0 0 0 2.5-2.5v-2" />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 /** The Pomodoro tab: a little smiling carrot. */
 export function CarrotIcon({ className = "h-8 w-8" }: { className?: string }) {
@@ -903,8 +975,8 @@ function GearIcon() {
 
 export function PlayIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path d="M8 6.2v11.6a1.6 1.6 0 0 0 2.4 1.4l9.2-5.8a1.6 1.6 0 0 0 0-2.8l-9.2-5.8A1.6 1.6 0 0 0 8 6.2z" fill="currentColor" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
     </svg>
   );
 }

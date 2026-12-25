@@ -7,6 +7,7 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { Nav } from "@/components/Nav";
 import { RouteSignal } from "@/components/RouteSignal";
 import { CarrotVoice } from "@/components/CarrotVoice";
+import { FullscreenSwitch } from "@/components/FullscreenSwitch";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { getLang, getTheme } from "@/lib/lang-server";
 import "./globals.css";
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch lang={lang} />
             <ThemeSwitch lang={lang} theme={theme} />
+            <FullscreenSwitch lang={lang} />
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>
