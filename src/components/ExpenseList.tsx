@@ -5,6 +5,7 @@ import { UNCATEGORIZED, UNCATEGORIZED_NAME } from "@/lib/categories";
 import { api, parseCents } from "@/lib/client";
 import type { Category, Expense } from "@/lib/db";
 import { dict, type Lang } from "@/lib/i18n";
+import { useLeaving } from "@/lib/motion";
 import { dayLabel, money } from "@/lib/text";
 
 type Props = {
@@ -59,31 +60,7 @@ export function ExpenseList({ lang, expenses, categories, today, onDeleted, onCh
                     onError={onError}
                   />
                 ) : (
-                  <li key={e.id} className="group flex items-center gap-3 px-2 py-2">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: look.color }} />
-                    <button onClick={() => setEditing(e.id)} className="min-w-0 flex-1 text-left" title={e.said ? t.list.said(e.said) : undefined}>
-                      <span className="block truncate font-medium">{e.concept || look.name}</span>
-                      <span className="block text-xs text-muted">{look.name}</span>
-                    </button>
-                    <span className={`tabular font-semibold ${e.kind === "income" ? "text-gain" : ""}`}>
-                      {e.kind === "income" && "+"}
-                      {money(e.amountCents, lang)}
-                    </span>
-                    <button
-                      onClick={async () => {
-                        try {
-                          await api("DELETE", `/api/expenses/${e.id}`);
-                          onDeleted(e);
-                        } catch (err) {
-                          onError((err as Error).message);
-                        }
-                      }}
-                      className="rounded-md px-1.5 text-lg leading-none text-muted opacity-60 transition hover:text-danger group-hover:opacity-100"
-                      aria-label={`${t.list.delete} ${e.concept}`}
-                    >
-                      ×
-                    </button>
-                  </li>
+                  <Row key={e.id} lang={lang} expense={e} name={look.name} color={look.color} onEdit={() => setEditing(e.id)} onDeleted={onDeleted} onError={onError} />
                 );
               })}
             </ul>
@@ -91,6 +68,43 @@ export function ExpenseList({ lang, expenses, categories, today, onDeleted, onCh
         );
       })}
     </div>
+  );
+}
+
+/** One entry; it rises in when added and slides away when deleted. */
+function Row({ lang, expense: e, name, color, onEdit, onDeleted, onError }: { lang: Lang; expense: Expense; name: string; color: string; onEdit: () => void; onDeleted: (e: Expense) => void; onError: (message: string) => void }) {
+  const t = dict(lang);
+  const { leaving, leave } = useLeaving();
+  return (
+    <li className="row-collapse anim-in" data-leaving={leaving}>
+      <div className="group flex items-center gap-3 px-2 py-2">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
+        <button onClick={onEdit} className="min-w-0 flex-1 text-left" title={e.said ? t.list.said(e.said) : undefined}>
+          <span className="block truncate font-medium">{e.concept || name}</span>
+          <span className="block text-xs text-muted">{name}</span>
+        </button>
+        <span className={`tabular font-semibold ${e.kind === "income" ? "text-gain" : ""}`}>
+          {e.kind === "income" && "+"}
+          {money(e.amountCents, lang)}
+        </span>
+        <button
+          onClick={() =>
+            leave(async () => {
+              try {
+                await api("DELETE", `/api/expenses/${e.id}`);
+                onDeleted(e);
+              } catch (err) {
+                onError((err as Error).message);
+              }
+            })
+          }
+          className="rounded-md px-1.5 text-lg leading-none text-muted opacity-60 transition hover:text-danger active:scale-90 group-hover:opacity-100"
+          aria-label={`${t.list.delete} ${e.concept}`}
+        >
+          ×
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -131,7 +145,7 @@ function EditRow({
   }
 
   return (
-    <li className="space-y-2 rounded-2xl bg-white/70 p-3">
+    <li className="anim-in space-y-2 rounded-2xl bg-white/70 p-3">
       <div className="grid grid-cols-2 gap-2">
         <input className="input tabular" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={t.amount} inputMode="decimal" autoFocus />
         <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} aria-label={t.concept} />

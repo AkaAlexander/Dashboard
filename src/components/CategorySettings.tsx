@@ -27,7 +27,7 @@ export function CategorySettings({ categories, lang }: { categories: Category[];
 
   return (
     <div className="mt-6 space-y-10">
-      {error && <p className="rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">{error}</p>}
+      {error && <p className="anim-in rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">{error}</p>}
       {KINDS.map((kind) => (
         <section key={kind} className="space-y-3">
           <h2 className="text-xl font-bold tracking-tight">{kind === "income" ? t.types.incomeSection : t.types.expenseSection}</h2>
@@ -54,7 +54,7 @@ function CategoryRow({ category, label, t, run }: { category: Category; label: s
   const dirty = name !== label || color !== category.color || keywords !== category.keywords.join(", ");
 
   return (
-    <div className="card !p-4">
+    <div className="card anim-in !p-4">
       <div className="flex items-center gap-3">
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent" aria-label={t.types.color} />
         <input className="input font-semibold" value={name} onChange={(e) => setName(e.target.value)} aria-label={t.types.name} />
@@ -70,7 +70,7 @@ function CategoryRow({ category, label, t, run }: { category: Category; label: s
       <label className="label mt-3">{t.types.keywords}</label>
       <textarea className="input min-h-16 text-sm" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder={t.types.keywordsPlaceholder} />
       {dirty && (
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="anim-in mt-2 flex justify-end gap-2">
           <button
             className="btn btn-ghost"
             onClick={() => {

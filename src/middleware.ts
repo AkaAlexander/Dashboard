@@ -16,13 +16,18 @@ function hostnameOf(host: string): string {
 export function middleware(req: NextRequest) {
   // Pages: "?lang=en" / "?lang=es" chooses the language (handy for links and screenshots).
   if (!req.nextUrl.pathname.startsWith("/api/")) {
-    const lang = req.nextUrl.searchParams.get("lang");
-    if (lang !== "es" && lang !== "en") return NextResponse.next();
+    // "?theme=dark" / "?theme=light" the same way.
+    const params = req.nextUrl.searchParams;
+    const chosen = [
+      ["lang", params.get("lang"), ["es", "en"]],
+      ["theme", params.get("theme"), ["light", "dark"]],
+    ].filter(([, value, allowed]) => (allowed as string[]).includes(value as string)) as [string, string][];
+    if (!chosen.length) return NextResponse.next();
     // No redirect (it would switch 127.0.0.1 for localhost and lose the cookie): this request already
-    // renders in that language, and the cookie keeps it for the next ones.
-    req.cookies.set("lang", lang);
+    // renders with that choice, and the cookie keeps it for the next ones.
+    for (const [name, value] of chosen) req.cookies.set(name, value);
     const res = NextResponse.next({ request: { headers: req.headers } });
-    res.cookies.set("lang", lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+    for (const [name, value] of chosen) res.cookies.set(name, value, { path: "/", maxAge: 31536000, sameSite: "lax" });
     return res;
   }
 
@@ -51,4 +56,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/api/:path*", "/", "/ajustes"] };
+export const config = { matcher: ["/api/:path*", "/", "/ajustes", "/tareas"] };

@@ -6,6 +6,7 @@ import { api, parseCents } from "@/lib/client";
 import type { Category } from "@/lib/db";
 import { dict, type Lang } from "@/lib/i18n";
 import { isoDate } from "@/lib/text";
+import { Segmented } from "./Segmented";
 
 type Props = {
   lang: Lang;
@@ -47,31 +48,24 @@ export function QuickAdd({ lang, categories: all, onAdded, onError }: Props) {
 
   return (
     <form onSubmit={add} className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/60 p-1" role="radiogroup" aria-label={t.kind}>
-        {(["expense", "income"] as const).map((k) => (
-          <button
-            type="button"
-            key={k}
-            role="radio"
-            aria-checked={kind === k}
-            onClick={() => {
-              setKind(k);
-              setCategoryId(all.find((c) => c.kind === k)?.id ?? null);
-            }}
-            className={`rounded-full py-2 text-sm font-semibold transition ${
-              kind === k ? (k === "income" ? "bg-gain-soft text-gain shadow-sm" : "bg-accent text-accent-ink shadow-sm") : "text-muted hover:text-ink"
-            }`}
-          >
-            {k === "income" ? t.income : t.expense}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={t.kind}
+        value={kind}
+        options={[
+          { value: "expense", label: t.expense },
+          { value: "income", label: t.income, on: "bg-gain-soft", text: "text-gain" },
+        ]}
+        onChange={(k) => {
+          setKind(k);
+          setCategoryId(all.find((c) => c.kind === k)?.id ?? null);
+        }}
+      />
       <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2">
         <input className="input tabular" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t.amountPlaceholder} inputMode="decimal" aria-label={t.amount} />
         <input className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={t.concept} aria-label={t.concept} />
       </div>
       <input className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={t.date} />
-      <div className="flex flex-wrap gap-1.5">
+      <div key={kind} className="anim-in flex flex-wrap gap-1.5">
         {categories.map((c) => (
           <button type="button" key={c.id} onClick={() => setCategoryId(c.id)} className={`chip ${categoryId === c.id ? "chip-on" : ""}`}>
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />

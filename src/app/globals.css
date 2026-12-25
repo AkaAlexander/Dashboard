@@ -15,6 +15,43 @@
   --danger: #e5484d;
   --gain: #1a8a5a; /* income and a positive balance */
   --gain-soft: #e3f4ea;
+  --menu: rgba(251, 248, 246, 0.95);
+  --track: rgba(255, 255, 255, 0.75); /* the empty ring of the pie chart */
+  --page:
+    radial-gradient(1200px 600px at 15% -10%, #fbeee4 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, #ece7f1 0%, transparent 55%),
+    linear-gradient(180deg, #f4f0ed 0%, #ebe6e2 100%);
+}
+
+/*
+ * Dark mode (the moon button): warm dark surfaces, the same pastel orange.
+ * "white" becomes the raised surface colour, so every bg-white/… and border-white/… follows.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171312;
+  --card: rgba(38, 32, 29, 0.72);
+  --ink: #f2eae4;
+  --muted: #a39388;
+  --line: rgba(255, 255, 255, 0.08);
+  --soft: rgba(52, 44, 40, 0.92);
+  --accent-soft: #3d2b20;
+  --danger: #ff6b6e;
+  --gain: #5fcf96;
+  --gain-soft: #1c3427;
+  --menu: rgba(40, 34, 31, 0.97);
+  --track: rgba(255, 255, 255, 0.06);
+  --color-white: #2e2724;
+  --page:
+    radial-gradient(1200px 600px at 15% -10%, #2a1d16 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, #1f1b24 0%, transparent 55%),
+    linear-gradient(180deg, #1a1614 0%, #141110 100%);
+}
+
+/* Every transition in the app: a little longer than the default, with a soft ease-out. */
+@theme {
+  --default-transition-duration: 220ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
@@ -31,6 +68,7 @@
   --color-danger: var(--danger);
   --color-gain: var(--gain);
   --color-gain-soft: var(--gain-soft);
+  --color-menu: var(--menu);
   --font-sans: var(--font-urbanist);
 }
 
@@ -39,10 +77,7 @@ body {
   color: var(--ink);
   font-family: var(--font-urbanist), system-ui, sans-serif;
   font-weight: 500; /* Urbanist is light at small sizes; medium reads like the reference design. */
-  background:
-    radial-gradient(1200px 600px at 15% -10%, #fbeee4 0%, transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, #ece7f1 0%, transparent 55%),
-    linear-gradient(180deg, #f4f0ed 0%, #ebe6e2 100%);
+  background: var(--page);
   background-attachment: fixed;
 }
 
@@ -54,7 +89,7 @@ body {
     @apply w-full rounded-2xl border border-white/80 bg-soft px-4 py-2.5 text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/30;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100;
   }
   .btn-primary {
     @apply bg-accent text-accent-ink shadow-[0_6px_18px_-6px_rgba(244,164,112,0.8)] hover:bg-accent-strong;
@@ -63,10 +98,10 @@ body {
     @apply border border-white/80 bg-soft text-ink hover:bg-white;
   }
   .btn-round {
-    @apply grid h-10 w-10 place-items-center rounded-full border border-white/80 bg-soft text-lg text-ink shadow-sm transition hover:bg-white;
+    @apply grid h-10 w-10 place-items-center rounded-full border border-white/80 bg-soft text-lg text-ink shadow-sm transition hover:bg-white active:scale-[0.93];
   }
   .chip {
-    @apply inline-flex items-center gap-2 rounded-full border border-white/80 bg-soft px-3 py-1.5 text-sm font-medium transition hover:bg-white;
+    @apply inline-flex items-center gap-2 rounded-full border border-white/80 bg-soft px-3 py-1.5 text-sm font-medium transition hover:bg-white active:scale-[0.96];
   }
   .chip-on {
     @apply border-accent bg-accent text-accent-ink hover:bg-accent-strong;
@@ -86,4 +121,159 @@ textarea,
 select,
 button {
   font-family: inherit;
+}
+
+/*
+ * Changing theme: the old page fades into the new one (see ThemeSwitch). Only opacity is animated,
+ * on the GPU, so it stays at 60 fps; the slow ease makes it calm.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+/* Browsers without View Transitions: every colour fades instead. */
+.theme-fade,
+.theme-fade * {
+  transition:
+    background-color 0.6s ease,
+    border-color 0.6s ease,
+    color 0.6s ease,
+    fill 0.6s ease,
+    stroke 0.6s ease !important;
+}
+
+/* The sun and the moon spin in. */
+.theme-icon {
+  animation: theme-icon 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes theme-icon {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon {
+    animation: none;
+  }
+}
+
+/*
+ * Motion rule: everything that reacts to you moves smoothly at 60 fps. Animations only touch opacity
+ * and transform (composited on the GPU); big changes (theme, page, month, language) cross-fade the
+ * whole page with View Transitions (src/lib/motion.ts). "Reduce motion" in the system turns it all off.
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+/* Page, month and language changes are quicker than the theme fade. */
+html.vt-fast::view-transition-old(root),
+html.vt-fast::view-transition-new(root) {
+  animation-duration: 0.32s;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes sink-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.anim-in {
+  animation: rise-in 0.32s var(--ease-out) both;
+}
+.anim-out {
+  animation: sink-out 0.22s var(--ease-in-out) both;
+}
+.anim-fade-in {
+  animation: fade-in 0.45s var(--ease-out) both;
+}
+.anim-fade-out {
+  animation: fade-out 0.32s var(--ease-in-out) both;
+}
+.anim-zoom-in {
+  animation: zoom-in 0.6s var(--ease-out) both;
+}
+.anim-pop {
+  animation: pop-in 0.35s var(--ease-out) both;
+}
+
+/*
+ * While the whole page cross-fades, the parts inside it do not animate on their own: dozens of rows
+ * rising in at once on top of the fade would drop frames.
+ */
+html:active-view-transition .anim-in,
+html:active-view-transition .anim-zoom-in,
+html:active-view-transition .anim-fade-in {
+  animation: none;
+}
+
+/* A row that leaves: it slides away and its space closes (grid rows from 1fr to 0fr). */
+.row-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.26s var(--ease-in-out),
+    opacity 0.2s var(--ease-in-out),
+    transform 0.22s var(--ease-in-out);
+}
+.row-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.row-collapse[data-leaving="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

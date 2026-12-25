@@ -13,7 +13,7 @@ export function CategoryBar({ slices, lang }: { slices: Slice[]; lang: Lang }) {
             <div key={s.key} title={`${s.name}: ${money(s.cents, lang)}`} className="h-full min-w-2 rounded-lg" style={{ background: s.color, flexGrow: s.cents }} />
           ))
         ) : (
-          <div className="h-full w-full rounded-lg bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(0,0,0,0.05)_6px_12px)]" />
+          <div className="h-full w-full rounded-lg bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--line)_6px_12px)]" />
         )}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">

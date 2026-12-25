@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME, type Kind } from "./categories";
+import type { Priority } from "./task-parse";
 import { normalize } from "./text";
 
 export type Category = { id: number; name: string; color: string; keywords: string[]; position: number; kind: Kind };
@@ -69,11 +70,40 @@ const seed = (list: typeof DEFAULT_CATEGORIES, kind: Kind, from: number) =>
 /** Brings any database up to date. `PRAGMA user_version` records the steps already done. */
 async function migrate(client: Client) {
   const version = Number((await client.execute("PRAGMA user_version")).rows[0].user_version);
-  if (version >= 1) return;
+  if (version < 1) await migrateIncome(client);
+  // Step 2: the to-do list.
+  if (version < 2) {
+    await client.batch(
+      [
+        `CREATE TABLE IF NOT EXISTS tasks (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           title TEXT NOT NULL,
+           priority TEXT NOT NULL DEFAULT 'normal',
+           done_at TEXT,
+           pomodoros INTEGER NOT NULL DEFAULT 0,
+           said TEXT,
+           created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         )`,
+        "PRAGMA user_version = 2",
+      ],
+      "write",
+    );
+  }
+  // Step 3: time measured with the stopwatch on each task.
+  if (version < 3) {
+    const { rows } = await client.execute("PRAGMA table_info(tasks)");
+    await client.batch(
+      [...(rows.some((r) => r.name === "seconds") ? [] : ["ALTER TABLE tasks ADD COLUMN seconds INTEGER NOT NULL DEFAULT 0"]), "PRAGMA user_version = 3"],
+      "write",
+    );
+  }
+}
+
+/** Step 1: income. Databases made before it get the kind columns and the income types. */
+async function migrateIncome(client: Client) {
   const has = async (table: string) =>
     (await client.execute(`PRAGMA table_info(${table})`)).rows.some((r) => r.name === "kind");
   const steps: { sql: string; args?: (string | number)[] }[] = [];
-  // Step 1: income. Databases made before it get the kind columns and the income types.
   for (const table of ["categories", "expenses"]) {
     if (!(await has(table))) steps.push({ sql: `ALTER TABLE ${table} ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'` });
   }
@@ -246,4 +276,86 @@ export async function findTargets(t: { count: number; categoryId: number | null;
   let found = rows.map(toExpense);
   if (t.text) found = found.filter((e) => normalize(e.concept).includes(t.text!));
   return found.slice(0, t.count);
+}
+
+// ---------- tasks ----------
+
+/** A to-do: pending while `doneAt` is null. `pomodoros` counts the focus periods spent on it, `seconds` the stopwatch time. */
+export type Task = {
+  id: number;
+  title: string;
+  priority: Priority;
+  done: boolean;
+  doneAt: string | null;
+  pomodoros: number;
+  seconds: number;
+  said: string | null;
+  createdAt: string;
+};
+export type NewTask = { title: string; priority: Priority; said?: string | null; doneAt?: string | null; pomodoros?: number; seconds?: number; createdAt?: string };
+
+const toTask = (r: Row): Task => ({
+  id: Number(r.id),
+  title: String(r.title),
+  priority: r.priority === "high" || r.priority === "low" ? r.priority : "normal",
+  done: r.done_at !== null,
+  doneAt: r.done_at === null ? null : String(r.done_at),
+  pomodoros: Number(r.pomodoros),
+  seconds: Number(r.seconds ?? 0),
+  said: r.said === null ? null : String(r.said),
+  createdAt: String(r.created_at),
+});
+
+/** Pending first (most urgent, then oldest), then the done ones (latest first). */
+export async function listTasks(): Promise<Task[]> {
+  const { rows } = await (await db()).execute(
+    `SELECT * FROM tasks ORDER BY done_at IS NOT NULL,
+       CASE WHEN done_at IS NULL THEN CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END END,
+       CASE WHEN done_at IS NULL THEN created_at END, done_at DESC, id`,
+  );
+  return rows.map(toTask);
+}
+
+export async function getTask(id: number): Promise<Task | null> {
+  const { rows } = await (await db()).execute({ sql: "SELECT * FROM tasks WHERE id = ?", args: [id] });
+  return rows[0] ? toTask(rows[0]) : null;
+}
+
+export async function createTasks(items: NewTask[]): Promise<Task[]> {
+  if (!items.length) return [];
+  const results = await (await db()).batch(
+    items.map((t) => ({
+      sql: `INSERT INTO tasks (title, priority, said, done_at, pomodoros, seconds, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) RETURNING *`,
+      args: [t.title, t.priority, t.said ?? null, t.doneAt ?? null, t.pomodoros ?? 0, t.seconds ?? 0, t.createdAt ?? null],
+    })),
+    "write",
+  );
+  return results.map((r) => toTask(r.rows[0]));
+}
+
+/** `done` stamps or clears the date it was finished; `doneAt` puts back an exact one (undo). */
+export async function updateTask(
+  id: number,
+  c: { title?: string; priority?: Priority; done?: boolean; doneAt?: string | null; pomodoros?: number; addPomodoro?: boolean; seconds?: number; addSeconds?: number },
+): Promise<Task | null> {
+  const current = await getTask(id);
+  if (!current) return null;
+  let doneAt = current.doneAt;
+  if (c.done !== undefined) doneAt = c.done ? (current.doneAt ?? new Date().toISOString()) : null;
+  if (c.doneAt !== undefined) doneAt = c.doneAt;
+  const pomodoros = c.pomodoros ?? current.pomodoros + (c.addPomodoro ? 1 : 0);
+  const seconds = c.seconds ?? current.seconds + (c.addSeconds ?? 0);
+  const { rows } = await (await db()).execute({
+    sql: "UPDATE tasks SET title = ?, priority = ?, done_at = ?, pomodoros = ?, seconds = ? WHERE id = ? RETURNING *",
+    args: [c.title ?? current.title, c.priority ?? current.priority, doneAt, pomodoros, seconds, id],
+  });
+  return rows[0] ? toTask(rows[0]) : null;
+}
+
+export async function deleteTasks(ids: number[]): Promise<Task[]> {
+  if (!ids.length) return [];
+  const marks = ids.map(() => "?").join(",");
+  const { rows } = await (await db()).execute({ sql: `DELETE FROM tasks WHERE id IN (${marks}) RETURNING *`, args: ids });
+  return rows.map(toTask);
 }

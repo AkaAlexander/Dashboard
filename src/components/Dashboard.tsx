@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { plainClick, smoothNavigate } from "@/lib/motion";
 import { UNCATEGORIZED, UNCATEGORIZED_NAME, categoryName } from "@/lib/categories";
 import { api } from "@/lib/client";
 import type { Category, Expense } from "@/lib/db";
@@ -13,10 +13,10 @@ import { CategoryBar } from "./CategoryBar";
 import { ExpenseList } from "./ExpenseList";
 import { QuickAdd } from "./QuickAdd";
 import { SpendingChart, type Slice } from "./SpendingChart";
+import { Toast, useToast } from "./Toast";
 import { VoiceBox } from "./VoiceBox";
 
 type Props = { lang: Lang; month: string; today: string; categories: Category[]; expenses: Expense[]; uncategorized: Expense[] };
-type Toast = { message: string; tone: "ok" | "error"; undo?: () => Promise<unknown> };
 
 export function Dashboard({ lang, month, today, categories: stored, expenses, uncategorized }: Props) {
   const router = useRouter();
@@ -25,8 +25,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   // Built-in types are shown in the chosen language.
   const categories = stored.map((c) => ({ ...c, name: categoryName(c.name, lang) }));
   const noType = UNCATEGORIZED_NAME[lang];
-  const [toast, setToast] = useState<Toast | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { toast, show, close } = useToast();
   const byId = new Map(categories.map((c) => [c.id, c]));
   const nameOf = (id: number | null) => (id === null ? noType : (byId.get(id)?.name ?? noType));
   const asking = uncategorized[0] ?? null;
@@ -34,14 +33,13 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   // An amount as it reads in a message: income carries a "+".
   const amountOf = (e: Expense) => (e.kind === "income" ? `+${money(e.amountCents)}` : money(e.amountCents));
 
-  function show(t: Toast) {
-    clearTimeout(timer.current);
-    setToast(t);
-    timer.current = setTimeout(() => setToast(null), t.undo ? 8000 : 5000);
-  }
-  useEffect(() => () => clearTimeout(timer.current), []);
-
   const refresh = () => router.refresh();
+  /** Changing month cross-fades the page (see motion.ts). */
+  const toMonth = (m: string) => (e: React.MouseEvent) => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    smoothNavigate(() => router.push(`/?mes=${m}`));
+  };
   const error = (message: string) => show({ message, tone: "error" });
   const restore = (list: Expense[]) => api("POST", "/api/expenses", { items: list });
   const describe = (e: Expense) => `${e.concept || nameOf(e.categoryId)} ${amountOf(e)}`;
@@ -129,11 +127,11 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Link href={`/?mes=${addMonths(month, -1)}`} className="btn-round" aria-label={t.month.prev}>
+        <Link href={`/?mes=${addMonths(month, -1)}`} onClick={toMonth(addMonths(month, -1))} className="btn-round" aria-label={t.month.prev}>
           ‹
         </Link>
         <h1 className="text-3xl font-bold capitalize tracking-tight">{monthLabel(month, lang)}</h1>
-        <Link href={`/?mes=${addMonths(month, 1)}`} className="btn-round" aria-label={t.month.next}>
+        <Link href={`/?mes=${addMonths(month, 1)}`} onClick={toMonth(addMonths(month, 1))} className="btn-round" aria-label={t.month.next}>
           ›
         </Link>
       </div>
@@ -179,7 +177,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
       </section>
 
       {asking && (
-        <div className="card !border-accent/60 !bg-accent-soft/80">
+        <div key={asking.id} className="card anim-in !border-accent/60 !bg-accent-soft/80">
           <p className="font-semibold">
             {t.ask.title(asking.concept || (asking.kind === "income" ? t.ask.thisIncome : t.ask.thisOne), amountOf(asking))}
             {uncategorized.length > 1 && <span className="ml-2 text-sm font-normal text-muted">{t.ask.more(uncategorized.length - 1)}</span>}
@@ -199,7 +197,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <section className="card">
           <h2 className="mb-4 text-xl font-bold tracking-tight">{t.add.title}</h2>
-          <VoiceBox lang={lang} asking={asking?.id ?? null} onResult={onResult} onError={error} />
+          <VoiceBox<SayResult> lang={lang} url="/api/say" asking={asking?.id ?? null} onResult={onResult} onError={error} />
           <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-muted">
             <span className="h-px flex-1 bg-line" />
             {t.add.byHand}
@@ -245,36 +243,7 @@ export function Dashboard({ lang, month, today, categories: stored, expenses, un
         </section>
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className={`fixed inset-x-4 bottom-5 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-full px-5 py-3 text-sm font-medium shadow-[0_12px_40px_-10px_rgba(70,45,25,0.35)] ${
-            toast.tone === "error" ? "bg-danger text-white" : "bg-accent text-accent-ink"
-          }`}
-        >
-          <span className="flex-1">{toast.message}</span>
-          {toast.undo && (
-            <button
-              className="rounded-lg px-2 py-1 font-semibold underline-offset-2 hover:underline"
-              onClick={async () => {
-                const undo = toast.undo!;
-                setToast(null);
-                try {
-                  await undo();
-                  refresh();
-                } catch (e) {
-                  error((e as Error).message);
-                }
-              }}
-            >
-              {t.toast.undo}
-            </button>
-          )}
-          <button className="px-1 opacity-70 hover:opacity-100" onClick={() => setToast(null)} aria-label={t.toast.close}>
-            ×
-          </button>
-        </div>
-      )}
+      <Toast lang={lang} toast={toast} close={close} onUndone={refresh} onError={error} />
     </div>
   );
 }

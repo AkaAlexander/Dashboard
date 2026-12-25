@@ -19,7 +19,7 @@ export function SpendingChart({ slices, lang }: { slices: Slice[]; lang: Lang })
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start lg:flex-col lg:items-center">
       <svg viewBox="0 0 180 180" className="h-44 w-44 shrink-0" role="img" aria-label={t.aria}>
-        <circle cx="90" cy="90" r={R} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="26" />
+        <circle cx="90" cy="90" r={R} fill="none" stroke="var(--track)" strokeWidth="26" />
         <g transform="rotate(-90 90 90)">
           {slices.map((s) => {
             const len = (s.cents / total) * C;

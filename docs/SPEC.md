@@ -18,6 +18,7 @@ Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the p
 3. Also by voice: *"delete the last one"*, *"change the supermarket one from yesterday to 15 euros"*.
 4. A **pie chart** shows which types the month's money went on.
 5. Income too: *"got paid 1,800"* / *"cobré 1.800 de nómina"*, so the month shows its **balance**.
+6. A **to-do list**, said the same way (*"comprar pan y llamar al médico"*), with a **Pomodoro** timer that turns the page into a dark, full-screen focus mode.
 
 ## MVP
 
@@ -30,6 +31,9 @@ Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the p
 - [x] Monthly pie chart by type + month total; switch months.
 - [x] Interface and voice commands in Spanish and English (ES · EN switch).
 - [x] Income with its own types, said by voice or added by hand, and the month's balance (income − spending).
+- [x] To-do list by voice or by hand: several tasks per sentence, priority (high, normal, low), done, delete, change priority; pending and total counts on top.
+- [x] Pomodoro on a task: customizable focus, break, long break and interval; full-screen dark focus mode showing only the clock; chime and notification; pomodoros counted per task.
+- [x] Stopwatch next to the Pomodoro (a second tab): counts up with no breaks, same focus mode; finishing shows the total and adds it to the task.
 - [x] Works on the PC (phase 1), ready to move to the phone without a rewrite (phase 2).
 
 ## Out of scope (for now)
@@ -64,7 +68,11 @@ Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the p
 | Data | Local SQLite (libSQL) on the PC | Phase 1 is PC only. libSQL can move to Turso or open to the phone in phase 2 without code changes. |
 | Income | Same records with a `kind` (expense or income); income types are separate. A sentence is income only with a word like "cobré", "me han pagado", "nómina", "got paid", "salary"; it carries on through the sentence until an expense word or a clear expense type appears | "30 en un regalo" must stay an expense even though "regalo" is an income keyword. |
 | Balance | Top card: balance of the month, with income and spending under it; the list mixes both (income in green, with "+"); the pie chart stays for spending | One glance answers "how am I doing this month?" |
-| Design | Soft frosted cards, pastel-orange accent, Urbanist font | Calm and pleasant to open every day. |
+| Tasks | Own rule-based interpreter (`task-parse.ts`): text and priority only (no due dates). A sentence with no command adds tasks; "y" / "and" splits tasks only before a verb ("comprar pan y leche" is one task). Imperatives that are also commands ("quita…", "remove…", "finish…") only act when that task exists | Dictating a list must be as quick as an expense; no dates keeps it short. |
+| Pomodoro | 25/5/15 and a long break every 4 by default, all adjustable, next period starts on its own (optional). Timer and settings in localStorage; the pomodoro count per task in the database. Focus mode: full screen, dark, only the clock; controls show when the mouse moves; Space pauses, Esc leaves | The focus mode should hide everything else; a reload must not lose a session. |
+| Stopwatch | A tab beside the Pomodoro; only one timer runs at a time (starting one finishes the other, keeping its time). Time per task in `tasks.seconds`; the ring goes round once a minute | To see how long a task took, without breaks. |
+| Navigation | Tasks first; Finances is a menu with the overview and the expense and income types | The types belong to the money side, not to the tasks. |
+| Design | Soft frosted cards, pastel-orange accent, Urbanist font; light and dark mode (a `theme` cookie, like the language) | Calm and pleasant to open every day. |
 
 ## Answered questions
 
@@ -78,6 +86,10 @@ Just me. **Phase 1: PC only** (browser on `localhost`). Phase 2: also from the p
 | Microphone on the PC | Voice Flow (double Shift) |
 | Editing types | Yes, in "Types" (name, color, keywords) |
 | Languages | Spanish and English |
+| Task fields | Text and priority |
+| Pomodoro | Customizable lengths and interval, with defaults |
+| Pomodoro and tasks | Pick a task; it asks whether it is finished |
+| Period end | Sound and notification |
 | Income types | Yes, like expenses (editable in "Types") |
 | Recurring income (salary) | No: you say it when it arrives |
 | Where the balance shows | In the top summary card |

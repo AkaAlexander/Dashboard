@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { dict, type Lang } from "@/lib/i18n";
-import type { SayResult } from "@/lib/say";
 import { isoDate } from "@/lib/text";
 
 type Recognition = {
@@ -24,11 +23,15 @@ declare global {
   }
 }
 
-type Props = {
+type Props<R> = {
   lang: Lang;
+  /** Where what you said is sent: "/api/say" (money) or "/api/tasks/say". */
+  url: string;
   /** Expense whose category is being asked: saying just "ropa" answers it. */
-  asking: number | null;
-  onResult: (r: SayResult) => void;
+  asking?: number | null;
+  /** Placeholder, label and examples, when they are not the money ones. */
+  texts?: { placeholder: string; aria: string; examples: string };
+  onResult: (r: R) => void;
   onError: (message: string) => void;
 };
 
@@ -36,8 +39,8 @@ type Props = {
  * One text box that is always ready: Voice Flow pastes the dictation here (Ctrl+V) and it is processed
  * at once. You can also type and press Enter, or use the browser's microphone (on the phone).
  */
-export function VoiceBox({ lang, asking, onResult, onError }: Props) {
-  const t = dict(lang).voice;
+export function VoiceBox<R>({ lang, url, asking = null, texts, onResult, onError }: Props<R>) {
+  const t = { ...dict(lang).voice, ...texts };
   const input = useRef<HTMLInputElement>(null);
   const recognition = useRef<Recognition | null>(null);
   const [text, setText] = useState("");
@@ -65,7 +68,7 @@ export function VoiceBox({ lang, asking, onResult, onError }: Props) {
     if (!said || busy) return;
     setBusy(true);
     try {
-      const { result } = await api<{ result: SayResult }>("POST", "/api/say", {
+      const { result } = await api<{ result: R }>("POST", url, {
         text: said,
         today: isoDate(new Date()),
         ...(asking && { asking }),
@@ -140,7 +143,7 @@ export function VoiceBox({ lang, asking, onResult, onError }: Props) {
           <button
             type="button"
             onClick={toggleMic}
-            className={`btn-round !h-[50px] !w-[50px] shrink-0 ${listening ? "!border-danger !bg-danger text-white" : ""}`}
+            className={`btn-round !h-[50px] !w-[50px] shrink-0 ${listening ? "!border-danger !bg-danger text-[#fff]" : ""}`}
             aria-label={listening ? t.stop : t.speak}
             title={t.micTitle}
           >
